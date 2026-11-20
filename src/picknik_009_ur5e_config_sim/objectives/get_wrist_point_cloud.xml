@@ -11,7 +11,7 @@
         message_timeout_sec="5.000000"
         message_out="{point_cloud}"
         publisher_timeout_sec="5.000000"
-        topic_name="/wrist_mounted_camera/points"
+        topic_name="/camera/wrist_mounted_camera/depth/color/points"
       />
       <Action ID="ClearSnapshot" name="ClearPreviousCloud" />
       <!--use_latest_transform is off so the cloud is placed with the camera

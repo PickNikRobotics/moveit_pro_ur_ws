@@ -5,12 +5,12 @@
     <Control ID="Sequence" name="TopLevelSequence">
       <Action
         ID="GetImage"
-        topic_name="/wrist_mounted_camera/color"
+        topic_name="/camera/wrist_mounted_camera/color/image_raw"
         message_out="{image}"
       />
       <Action
         ID="GetCameraInfo"
-        topic_name="/wrist_mounted_camera/camera_info"
+        topic_name="/camera/wrist_mounted_camera/color/camera_info"
         message_out="{camera_info}"
       />
     </Control>
