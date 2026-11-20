@@ -7,7 +7,7 @@
 
       texuniform="true" with a world-scaled repeat, unlike the grey albedo-only texture
       this replaces. That one was wrapped once onto every face, so a moulded rib measured
-      whatever the face measured -- wide bands on the long walls, narrow on the short
+      whatever the face measured — wide bands on the long walls, narrow on the short
       ones, and badly stretched on the table that used to share this material. The table
       now has its own materials and one rib is now one rib everywhere.
     -->
@@ -81,7 +81,7 @@
     />
     <!-- Blue moulded-plastic tote. Surface properties come from photographs of the real
          container: it is smooth, with no moulded ribs on its inner faces, and satin rather
-         than matte -- a carton sitting in it reflects clearly enough to read the lettering,
+         than matte — a carton sitting in it reflects clearly enough to read the lettering,
          which 0.42 roughness could never do. Roughness lives in the ORM map's green channel,
          so the material carries roughness="1.0": Nyx multiplies scalar by map.
 
@@ -154,7 +154,7 @@
          geometry twice. -->
     <!-- 8020 aluminium extrusion. Metal rather than a pale tint: as a dielectric it
          reflected nothing, so nine large frame members rendered as flat light blue and were
-         a good part of why the scene read washed out. Scalars rather than generated maps --
+         a good part of why the scene read washed out. Scalars rather than generated maps —
          the members are narrow and seen at a distance, so a map would only alias, which is
          what the brushed normal on the table top did. The colour moves from a blue tint to
          neutral mill-finish aluminium; revert the rgba if the tint was deliberate. -->
@@ -182,7 +182,7 @@
          under the precision the mesh is stored in; it is recorded so the next person
          comparing model dumps does not have to rediscover where it comes from.
 
-         Regenerate: nyx_mesh_uv shelf_only.stl --out-dir . --mode box --tile-m 0.5 -->
+         Regenerate: nyx_mesh_uv shelf_only.stl —out-dir . —mode box —tile-m 0.5 -->
     <mesh name="shelf_only_visual_mesh" file="shelf_only_uv.obj" />
     <!-- workcell.stl is intentionally NOT loaded as a mesh asset:
          the calibrated_workcell body below renders as 9 box geoms
@@ -198,18 +198,18 @@
          segmentation render rather than by guessing: the grey band in the overview was
          room_wall_xmax, dark because bays pointing straight down light floors, not vertical
          surfaces. A real room recovers that from diffuse bounce, which a glossy epoxy floor
-         does not provide -- it reflects specularly. Doubling the bays made everything else
+         does not provide — it reflects specularly. Doubling the bays made everything else
          brighter and left the wall exactly as dark. The shell now carries the ambient fill
          the environment dome used to fake, which is why the multiplier can drop to almost
          nothing.
 
          The emission is now low. It was raised when the room was sealed and the walls were
          the only fill there was; with daylight coming through the roof lights it is mostly
-         flat fill working against contrast -- measured at mean 45 with every fixture off.
+         flat fill working against contrast — measured at mean 45 with every fixture off.
 
          texrepeat is high because these are big surfaces: at 4 the paint texture spanned two
          metres a tile and smeared into a smooth gradient, which is what made a wall measuring
-         176 -- perfectly reasonable brightness -- read as a grey fadeout rather than as a
+         176 — perfectly reasonable brightness — read as a grey fadeout rather than as a
          wall. At 16 a tile is half a metre and the surface has character. -->
     <material
       name="room_wall_material"
@@ -238,7 +238,7 @@
       shininess="0.15"
     />
     <!-- Fittings for the room shell. A painted wall lit from overhead bays has a brightness
-         gradient no material can remove -- measured, raising texrepeat from 4 to 16 moved its
+         gradient no material can remove — measured, raising texrepeat from 4 to 16 moved its
          local variation by 0.08 of a grey level. What stops that gradient reading as a
          rendering artifact is objects in front of it, so the wall gets the things a real back
          room has on it. -->
@@ -267,7 +267,7 @@
       shininess="0.6"
     />
     <!-- Polished stainless, roughness 0.15. Every surface in this scene was matte or
-         near-matte -- painted steel, plastic, wood, cardboard -- so the path tracer had
+         near-matte — painted steel, plastic, wood, cardboard — so the path tracer had
          almost nothing to show off with. Scalars and no maps, deliberately: the generated
          brushed normal aliased into hard streaks at every tiling this scene can use. -->
     <material
@@ -282,7 +282,7 @@
     <!-- Shelf surfaces. Satin metal rather than the painted panel the uprights keep: these
          are the largest horizontal planes in both wide views, so making them reflective is
          what puts the fixtures, the daylight from the roof lights and the stock itself into
-         the image. Scalars only -- a brushed normal map aliases at every tiling this scene
+         the image. Scalars only — a brushed normal map aliases at every tiling this scene
          can use, which is what went wrong on the table top. -->
     <material
       name="shelf_surface_material"

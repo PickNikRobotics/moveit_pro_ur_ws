@@ -8,8 +8,8 @@
        unaffected and the scene loads exactly as before.
 
        Daylight through the roof skylights. The generated `studio` dome this replaces was
-       measured to be inert: swapping it for this sky at 2.0 -- a sevenfold change in
-       effective intensity -- moved the rendered mean by 0.01 of a grey level, because a
+       measured to be inert: swapping it for this sky at 2.0 — a sevenfold change in
+       effective intensity — moved the rendered mean by 0.01 of a grey level, because a
        sealed ceiling and sixteen fixtures left the environment nothing to do. The ceiling
        now has openings and there are fewer, stronger fixtures, so the environment is a real
        light source again.

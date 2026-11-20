@@ -62,7 +62,7 @@
     <!-- UR5e color materials (rgba values from mujoco_menagerie ur5e_globals). -->
     <!-- Explicit PBR scalars. Without them these four fall back to name-based heuristics,
          which match none of these names, so roughness came from shininess and metalness
-         defaulted to 0 -- every link rendered as a rough dielectric. The link shells are
+         defaulted to 0 — every link rendered as a rough dielectric. The link shells are
          aluminium and need metalness 1 to pick up the fixtures at all. -->
     <!-- matte black plastic trim. -->
     <material
@@ -163,7 +163,7 @@
     />
     <!-- EPick suction gripper: moulded black plastic. The six gripper geoms carried a bare
          rgba and no material at all, so they fell through to the name heuristics, which match
-         none of these names -- they rendered as flat mid-grey with no specular character.
+         none of these names — they rendered as flat mid-grey with no specular character.
          Roughness 0.12 is the gloss of an injection-moulded housing straight out of the tool;
          metallic="0" keeps it dielectric, so the highlight stays white rather than taking the
          body colour the way a metal's would. The albedo is near-black on purpose: a glossy
@@ -203,7 +203,7 @@
          directional shadows and leave room for daylight from the skylights above.
 
          Mounted 2.56 m above the floor (floor sits at z=-0.812). Each carries an emissive
-         tube face, which Nyx does light the scene from -- measured: with every analytic
+         tube face, which Nyx does light the scene from — measured: with every analytic
          light removed, the emissive room surfaces alone still render at mean 53. -->
     <light
       name="bay_front_l"
@@ -271,8 +271,8 @@
       diffuse="0.026 0.027 0.028"
       specular="0.12 0.12 0.13"
     />
-    <!-- Two-lamp troffers rather than one wide tube each. The lighting is unchanged -- the
-         six spot lights above still do all the work -- but a glossy tote reflects the
+    <!-- Two-lamp troffers rather than one wide tube each. The lighting is unchanged — the
+         six spot lights above still do all the work — but a glossy tote reflects the
          ceiling, and six broad rectangles reflected as six broad rectangles. Splitting each
          fixture into a pair of narrow lamps breaks that reflection up without touching the
          illumination. -->

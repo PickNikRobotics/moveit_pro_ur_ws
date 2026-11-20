@@ -31,7 +31,7 @@
                       <mesh name="ur_stand_mesh" file="ur_stand.stl" />
     <!-- Box-unwrapped copy of ur_stand.stl; see the note in additions.xml. Visual
          geom only, so the collision mesh is untouched.
-         Regenerate: nyx_mesh_uv ur_stand.stl --out-dir . --mode box --tile-m 0.5 -->
+         Regenerate: nyx_mesh_uv ur_stand.stl —out-dir . —mode box —tile-m 0.5 -->
     <!-- The frame, modelled rather than approximated: Vention's 45 mm profile with a T-slot
          on each face, swept along two base rails, a cross rail and four raked column beams,
          plus gussets, a mounting plate and castors. A slot is a silhouette and a
