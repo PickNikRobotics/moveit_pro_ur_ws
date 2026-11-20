@@ -19,7 +19,7 @@
         type="box"
         size="0.3048 0.1905 0.0025"
         pos="0 0 -0.093"
-        material="bin_material"
+        material="tote_material"
         group="2"
       />
       <!--
@@ -40,7 +40,7 @@
         type="box"
         size="0.2798 0.0125 0.0925"
         pos="0 -0.178 0"
-        material="bin_material"
+        material="tote_material"
         group="2"
       />
       <!-- Front wall (Y+) -->
@@ -49,7 +49,7 @@
         type="box"
         size="0.2798 0.0125 0.0925"
         pos="0 0.178 0"
-        material="bin_material"
+        material="tote_material"
         group="2"
       />
       <!-- Right wall (X+) -->
@@ -58,7 +58,7 @@
         type="box"
         size="0.0125 0.1905 0.0925"
         pos="0.2923 0 0"
-        material="bin_material"
+        material="tote_material"
         group="2"
       />
       <!-- Left wall (X-) -->
@@ -67,7 +67,7 @@
         type="box"
         size="0.0125 0.1905 0.0925"
         pos="-0.2923 0 0"
-        material="bin_material"
+        material="tote_material"
         group="2"
       />
       <site name="calibrated_bin_tf" pos="0 0 0" size="0.01" rgba="0 0 0 0" />
@@ -83,8 +83,8 @@
       <geom
         name="calibrated_top_shelf_visual"
         type="mesh"
-        mesh="shelf_only_mesh"
-        material="shelf_metal_material"
+        mesh="shelf_only_visual_mesh"
+        material="shelf_surface_material"
         contype="0"
         conaffinity="0"
         group="2"
@@ -113,8 +113,8 @@
       <geom
         name="calibrated_bottom_shelf_visual"
         type="mesh"
-        mesh="shelf_only_mesh"
-        material="shelf_metal_material"
+        mesh="shelf_only_visual_mesh"
+        material="shelf_surface_material"
         contype="0"
         conaffinity="0"
         group="2"
@@ -190,8 +190,8 @@
         <geom
           name="calibrated_top_shelf_visual_left_1"
           type="mesh"
-          mesh="shelf_only_mesh"
-          material="shelf_metal_material"
+          mesh="shelf_only_visual_mesh"
+          material="shelf_surface_material"
           contype="0"
           conaffinity="0"
           group="2"
@@ -212,8 +212,8 @@
         <geom
           name="calibrated_bottom_shelf_visual_left_1"
           type="mesh"
-          mesh="shelf_only_mesh"
-          material="shelf_metal_material"
+          mesh="shelf_only_visual_mesh"
+          material="shelf_surface_material"
           contype="0"
           conaffinity="0"
           group="2"
@@ -281,8 +281,8 @@
         <geom
           name="calibrated_top_shelf_visual_left_2"
           type="mesh"
-          mesh="shelf_only_mesh"
-          material="shelf_metal_material"
+          mesh="shelf_only_visual_mesh"
+          material="shelf_surface_material"
           contype="0"
           conaffinity="0"
           group="2"
@@ -303,8 +303,8 @@
         <geom
           name="calibrated_bottom_shelf_visual_left_2"
           type="mesh"
-          mesh="shelf_only_mesh"
-          material="shelf_metal_material"
+          mesh="shelf_only_visual_mesh"
+          material="shelf_surface_material"
           contype="0"
           conaffinity="0"
           group="2"
@@ -372,8 +372,8 @@
         <geom
           name="calibrated_top_shelf_visual_right_1"
           type="mesh"
-          mesh="shelf_only_mesh"
-          material="shelf_metal_material"
+          mesh="shelf_only_visual_mesh"
+          material="shelf_surface_material"
           contype="0"
           conaffinity="0"
           group="2"
@@ -394,8 +394,8 @@
         <geom
           name="calibrated_bottom_shelf_visual_right_1"
           type="mesh"
-          mesh="shelf_only_mesh"
-          material="shelf_metal_material"
+          mesh="shelf_only_visual_mesh"
+          material="shelf_surface_material"
           contype="0"
           conaffinity="0"
           group="2"
@@ -463,8 +463,8 @@
         <geom
           name="calibrated_top_shelf_visual_right_2"
           type="mesh"
-          mesh="shelf_only_mesh"
-          material="shelf_metal_material"
+          mesh="shelf_only_visual_mesh"
+          material="shelf_surface_material"
           contype="0"
           conaffinity="0"
           group="2"
@@ -485,8 +485,8 @@
         <geom
           name="calibrated_bottom_shelf_visual_right_2"
           type="mesh"
-          mesh="shelf_only_mesh"
-          material="shelf_metal_material"
+          mesh="shelf_only_visual_mesh"
+          material="shelf_surface_material"
           contype="0"
           conaffinity="0"
           group="2"

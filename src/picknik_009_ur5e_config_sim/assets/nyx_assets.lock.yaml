@@ -1,0 +1,140 @@
+version: 1
+assets:
+- key: hdri/kloppenheim_07_puresky
+  source: polyhaven
+  asset_id: kloppenheim_07_puresky
+  licence: CC0-1.0
+  material: ''
+  authors:
+  - Greg Zaal
+  - Jarod Guest
+  assets_dir: picknik_009_ur5e_config_sim/mjcf/assets/textures
+  files:
+  - role: hdri
+    path: kloppenheim_07_puresky_2k.hdr
+    sha256: e06e7f63d48dbe86a5f5a7f987920fa87fd1bfc9de017ce74ce91617b33161c1
+    size: 5003360
+    source_url: https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloppenheim_07_puresky_2k.hdr
+    published_md5: 154e49aa2e8b0e62191beb216c88832e
+- key: picknik_009_ur5e_config_sim/groundplane
+  source: polyhaven
+  asset_id: painted_concrete_02
+  licence: CC0-1.0
+  material: groundplane
+  authors: []
+  assets_dir: picknik_009_ur5e_config_sim/mjcf/assets/textures
+  files:
+  - role: albedo
+    path: groundplane_albedo.png
+    sha256: 990b930848879269e83ada8b3f4a686c7a1a6dbda7b17313f9f14c965ccb00eb
+    size: 5052205
+    source_url: https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/painted_concrete_02/painted_concrete_02_diff_2k.png
+    published_md5: e25aa70caaa19bd63773bb8d2751274d
+  - role: normal
+    path: groundplane_normal.png
+    sha256: 4b3e20a9001df6148ade407f5ec48ee219f6f676270864afe50e73742876731b
+    size: 6723455
+    source_url: https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/painted_concrete_02/painted_concrete_02_nor_gl_2k.png
+    published_md5: 3ed4cb10cadf3c526ba63de9dc9cba3f
+  - role: orm
+    path: groundplane_orm.png
+    sha256: 8f6cabfb23796ed687830efd383a313f716764cc73e39730628c438acdfee850
+    size: 3943132
+    source_url: https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/painted_concrete_02/painted_concrete_02_arm_2k.png
+    published_md5: bc4521791443c5755497882bac69c17b
+- key: picknik_009_ur5e_config_sim/room_wall_material
+  source: generated
+  asset_id: painted_panel
+  licence: Proprietary
+  material: room_wall_material
+  authors: []
+  assets_dir: picknik_009_ur5e_config_sim/mjcf/assets/textures
+  files:
+  - role: albedo
+    path: room_wall_material_albedo.png
+    sha256: 242b43f4147c67a3c36b7e5979048fead5c4893f9c018065110e709115d43312
+    size: 92503
+    tool: texture_gen.painted_panel(size=1024)
+  - role: normal
+    path: room_wall_material_normal.png
+    sha256: e28c2347d47c87995ab238e0f8fb2e43088cc64faa0203cd5084bfce1ec06244
+    size: 241725
+    tool: texture_gen.painted_panel(size=1024)
+  - role: orm
+    path: room_wall_material_orm.png
+    sha256: b1e0c2fadfcaab247306e321d6683b6afe83dd605681bfd925a0f4ffd2b0354c
+    size: 93511
+    tool: texture_gen.painted_panel(size=1024)
+- key: picknik_009_ur5e_config_sim/shelf_metal_material
+  source: generated
+  asset_id: painted_panel
+  licence: Proprietary
+  material: shelf_metal_material
+  authors: []
+  assets_dir: picknik_009_ur5e_config_sim/mjcf/assets/textures
+  files:
+  - role: albedo
+    path: shelf_metal_material_albedo.png
+    sha256: 242b43f4147c67a3c36b7e5979048fead5c4893f9c018065110e709115d43312
+    size: 92503
+    tool: texture_gen.painted_panel(size=1024)
+  - role: normal
+    path: shelf_metal_material_normal.png
+    sha256: e28c2347d47c87995ab238e0f8fb2e43088cc64faa0203cd5084bfce1ec06244
+    size: 241725
+    tool: texture_gen.painted_panel(size=1024)
+  - role: orm
+    path: shelf_metal_material_orm.png
+    sha256: b1e0c2fadfcaab247306e321d6683b6afe83dd605681bfd925a0f4ffd2b0354c
+    size: 93511
+    tool: texture_gen.painted_panel(size=1024)
+- key: picknik_009_ur5e_config_sim/table_steel
+  source: generated
+  asset_id: brushed_stainless
+  licence: Proprietary
+  material: table_steel
+  authors: []
+  assets_dir: picknik_009_ur5e_config_sim/mjcf/assets/textures
+  files:
+  - role: albedo
+    path: table_steel_albedo.png
+    sha256: 3da86e039a8a1a0db9c1f68304b3790ef01410b5bfef5a7a409a2cbc60d8dd81
+    size: 109809
+    tool: texture_gen.brushed_stainless(size=1024)
+  - role: normal
+    path: table_steel_normal.png
+    sha256: 0c48ee2435fec69c8b7f9270846bb3c2e2ed01a7c29dc12f918ad3cdcf43231a
+    size: 447060
+    tool: texture_gen.brushed_stainless(size=1024)
+  - role: orm
+    path: table_steel_orm.png
+    sha256: 49ebd84b1014b329fe533d5db79a37ab23769f07dc8e1d98245418bb4dd94c70
+    size: 72732
+    tool: texture_gen.brushed_stainless(size=1024)
+- key: picknik_009_ur5e_config_sim/table_wood
+  source: polyhaven
+  asset_id: oak_wood_planks
+  licence: CC0-1.0
+  material: table_wood
+  authors:
+  - Dimitrios Savva
+  assets_dir: picknik_009_ur5e_config_sim/mjcf/assets/textures
+  files:
+  - role: albedo
+    path: table_wood_albedo.png
+    sha256: e25f4c58c8cbd645fad80b6943643ac3923be309f7e93cc8b0b79331ed05f64d
+    size: 1487546
+    source_url: https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/oak_wood_planks/oak_wood_planks_diff_2k.png
+    published_md5: 87255ba16c23031c053a70558bd7372e
+  - role: normal
+    path: table_wood_normal.png
+    sha256: 7d6b7a77d486b236ffbe17caa2aaa03e4240caa483811ecff7ab3a270cc2a9a3
+    size: 943957
+    source_url: https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/oak_wood_planks/oak_wood_planks_nor_gl_2k.png
+    published_md5: b0ac35146b797c19a06b60f3a0813c54
+  - role: orm
+    path: table_wood_orm.png
+    sha256: ec6a5325ee9edf10909ca0cc12dc5af824a337321eb30834726948b409a7348d
+    size: 1688056
+    source_url: https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/oak_wood_planks/oak_wood_planks_arm_2k.png
+    published_md5: 71c5d20e22d2994dae77a26083346105

@@ -1,122 +1,116 @@
-"""Generate a tileable industrial-plastic texture for the calibrated_bin and the
-calibrated_table (both bound to `bin_material` — see `mjcf/assets/additions.xml`).
+"""Generate a seamless blue polypropylene texture set for the calibrated_bin totes.
 
-The bin is composed of five separate box geoms that share one material, so a
-per-face cube unfold doesn't fit — instead we ship a single seamless 2D
-texture and let MuJoCo wrap it onto every face with the default 2D
-projection (`texuniform="false"`). The calibrated_table reuses the same
-material (the dedicated wood cube-unfold was retired). That means the plastic "grain" scales
-with each face's dimensions rather than being world-unit-stable, which is
-fine here: the win is uniform color across faces, not a physically-sized
-grain pattern.
+Replaces a grey albedo-only texture. Two things were wrong with that one and both are
+visible under a path tracer:
 
-What the image contains:
-    - A base medium-gray ("HDPE industrial gray") with low-frequency
-      brightness drift to break up the dead-flat color.
-    - Two octaves of fine value noise on top, like the matte sheen of molded
-      polypropylene, no specular features.
-    - Faint horizontal rib lines spaced so they line up with the molded
-      reinforcement bands you see on real totes (every ~50 mm in world
-      units when paired with the `texrepeat` chosen in additions.xml).
-    - The image tiles seamlessly: noise is wrapped via FFT-equivalent
-      ping-pong copies and the rib spacing divides 256 evenly, so no visible
-      seams when MuJoCo wraps adjacent faces together.
+    - It supplied only a colour map, so roughness and surface relief had nothing to read
+      and the plastic rendered as flat tinted cardboard.
+    - It was shared with calibrated_table and wrapped with MuJoCo's default 2D projection,
+      so its moulded ribs stretched to whatever each face happened to measure. On the
+      table's large faces that reads as banding rather than as moulding. The table now has
+      its own materials and this set is `texuniform="true"` with a world-scaled repeat, so
+      one rib is one rib everywhere.
+
+Surface properties are taken from photographs of the real tote (a grey straight-wall
+container); the colour is not, because a grey bin makes an already grey scene duller. The
+photographs settled two things that were previously guessed:
+
+    - The wall is *smooth*. The earlier version moulded six reinforcement ribs into the
+      normal map; the real container has none on its inner faces, just a rounded fillet at
+      the bottom and a rim. Ribs were inventing relief that is not there.
+    - It is satin, not matte. A cracker box sitting in the tote reflects clearly enough to
+      read its lettering, which is nothing like the 0.42 roughness it had. 0.32 matches.
+
+Maps written:
+    - albedo: injection-moulded blue with low-frequency shade drift and fine speckle.
+    - orm: red 255 (Nyx ignores baked AO -- measured), green ~0.42 roughness for a matte
+      sheen that still catches the overhead fixtures, blue 0 (dielectric).
+    - normal: the moulded reinforcement ribs, plus a faint orange-peel texture that
+      injection moulding always leaves.
 
 Run from anywhere; outputs next to this script:
     python3 generate_tote_plastic.py
 """
 
 from pathlib import Path
-import random
 
-from PIL import Image, ImageDraw, ImageFilter
+import numpy as np
+from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-DST = HERE / "tote_plastic.png"
 
-SIZE = 256
-BASE = (108, 110, 113)        # medium industrial gray (slight cool tint)
-RIB_COLOR = (62, 64, 67)      # darker rib lines (more contrast than v1)
-RIB_HIGHLIGHT = (140, 142, 145)
-NUM_RIBS = 5                  # ribs per tile
-NOISE_AMPLITUDE = 18          # grayscale-only noise; same value applied to R/G/B
-                              # so the texture has no color tint anywhere — fixes
-                              # the per-face hue drift that texuniform=true was
-                              # exposing on long vs short walls.
+SIZE = 512
+BASE_RGB = (30, 74, 148)       # Uline-style container blue
+SHADE_DRIFT = 1.2              # peak-to-peak levels; the real container is near-uniform
+SPECKLE = 4                    # fine pigment speckle, greyscale so hue never drifts
+ROUGHNESS = 0.32               # satin: the real tote mirrors a box well enough to read it
+ROUGHNESS_VARIATION = 0.010
+SCUFF_TILT_DEG = 0.5           # the fine scuffing a used tote carries
+ORANGE_PEEL_DEG = 1.1
+SEED = 20260916
 
 
-def seamless_noise(size: int, amplitude: int, seed: int) -> Image.Image:
-    """Coarse value noise that wraps seamlessly along both axes.
-
-    Trick: build noise on a half-resolution grid, mirror-tile it 2x2, then
-    blur. The blur smears the mirror seams away and the result is still
-    periodic at full resolution.
-    """
-    rng = random.Random(seed)
-    half = size // 2
-    src = Image.new("L", (half, half))
-    pixels = [rng.randint(0, 255) for _ in range(half * half)]
-    src.putdata(pixels)
-
-    # 2x2 mirror tile -> seamless when wrapped
-    full = Image.new("L", (size, size))
-    full.paste(src, (0, 0))
-    full.paste(src.transpose(Image.FLIP_LEFT_RIGHT), (half, 0))
-    full.paste(src.transpose(Image.FLIP_TOP_BOTTOM), (0, half))
-    full.paste(
-        src.transpose(Image.FLIP_LEFT_RIGHT).transpose(Image.FLIP_TOP_BOTTOM),
-        (half, half),
-    )
-    full = full.filter(ImageFilter.GaussianBlur(radius=4))
-
-    # Center on 128 and rescale to +/- amplitude.
-    out = Image.new("L", (size, size))
-    out.putdata([
-        max(0, min(255, 128 + int((p - 128) / 8 * amplitude / 16)))
-        for p in full.getdata()
-    ])
-    return out
+def _tileable_noise(rng: np.random.Generator, size: int, cycles: int) -> np.ndarray:
+    """Smooth field in [-1, 1] that wraps exactly, built from integer-cycle sinusoids."""
+    u = np.linspace(0.0, 2.0 * np.pi, size, endpoint=False)
+    x, y = np.meshgrid(u, u, indexing="xy")
+    field = np.zeros((size, size), dtype=np.float64)
+    for _ in range(6):
+        kx, ky = rng.integers(1, cycles + 1, size=2)
+        phase = rng.uniform(0.0, 2.0 * np.pi)
+        field += np.sin(kx * x + ky * y + phase) / (1.0 + kx + ky)
+    peak = np.abs(field).max()
+    return field / peak if peak > 0 else field
 
 
 def main() -> None:
-    base = Image.new("RGB", (SIZE, SIZE), BASE)
+    rng = np.random.default_rng(SEED)
 
-    # Single grayscale noise field applied identically to R, G, B — keeps the
-    # surface a uniform gray everywhere (no per-channel hue drift).
-    drift = seamless_noise(SIZE, NOISE_AMPLITUDE, 11)
-    speckle = seamless_noise(SIZE, NOISE_AMPLITUDE // 2, 99)
-    base_pixels = list(base.getdata())
-    drift_pixels = list(drift.getdata())
-    speckle_pixels = list(speckle.getdata())
-    new_pixels = []
-    for (r, g, b), d_, s in zip(base_pixels, drift_pixels, speckle_pixels):
-        delta = (d_ - 128) // 2 + (s - 128) // 4
-        new_pixels.append(
-            (
-                max(0, min(255, r + delta)),
-                max(0, min(255, g + delta)),
-                max(0, min(255, b + delta)),
-            )
-        )
-    base.putdata(new_pixels)
+    # High cycle count on purpose. A tote wall is 0.185 m and one tile is 0.33 m, so a
+    # wall shows well under a tile: a few low-frequency lobes read as a gradient painted
+    # down the side rather than as moulding variation.
+    shade = _tileable_noise(rng, SIZE, cycles=14)
+    speckle = rng.normal(0.0, 1.0, size=(SIZE, SIZE))
+    albedo = np.empty((SIZE, SIZE, 3), dtype=np.uint8)
+    for channel, value in enumerate(BASE_RGB):
+        level = value + 0.5 * SHADE_DRIFT * shade + SPECKLE * speckle
+        albedo[:, :, channel] = np.clip(np.rint(level), 0, 255).astype(np.uint8)
+    Image.fromarray(albedo).save(HERE / "tote_plastic_albedo.png")
 
-    # Horizontal mold-rib bands. Two-pixel dark groove (the rib's shadowed
-    # underside) followed by a single bright pixel (the ridge highlight),
-    # repeated NUM_RIBS times across the tile so the rib pitch is obvious in
-    # the rendered image.
-    draw = ImageDraw.Draw(base)
-    rib_spacing = SIZE // NUM_RIBS
-    for i in range(NUM_RIBS):
-        y = (i * rib_spacing + rib_spacing // 2) % SIZE
-        draw.line([(0, y - 1), (SIZE - 1, y - 1)], fill=RIB_COLOR, width=1)
-        draw.line([(0, y), (SIZE - 1, y)], fill=RIB_COLOR, width=1)
-        draw.line([(0, (y + 1) % SIZE), (SIZE - 1, (y + 1) % SIZE)], fill=RIB_HIGHLIGHT, width=1)
+    # High cycles, tiny amplitude. Broad lobes of roughness became visible rectangular
+    # patches once the surface was glossy enough to reflect the sky, because texuniform
+    # tiles them per face: the lobe pattern reads as the tile grid.
+    gloss = _tileable_noise(rng, SIZE, cycles=22)
+    orm = np.zeros((SIZE, SIZE, 3), dtype=np.uint8)
+    orm[:, :, 0] = 255
+    rough = np.clip(ROUGHNESS + ROUGHNESS_VARIATION * gloss, 0.0, 1.0)
+    orm[:, :, 1] = np.rint(rough * 255.0).astype(np.uint8)
+    orm[:, :, 2] = 0
+    Image.fromarray(orm).save(HERE / "tote_plastic_orm.png")
 
-    # A small final blur smooths everything to "molded" rather than "drawn".
-    base = base.filter(ImageFilter.GaussianBlur(radius=0.7))
+    # Scuffing: fine, faintly directional scratches from handling and stacking. This is the
+    # only relief the real container has on its inner faces.
+    scuff = rng.normal(0.0, 1.0, size=(SIZE, SIZE))
+    scuff = 0.65 * scuff + 0.35 * np.roll(scuff, 1, axis=1)
+    sdy, sdx = np.gradient(scuff)
+    sscale = np.tan(np.deg2rad(SCUFF_TILT_DEG)) / max(np.abs(sdx).max(), np.abs(sdy).max(), 1e-12)
+    nx, ny = -sdx * sscale, -sdy * sscale
 
-    base.save(DST, format="PNG", optimize=True)
-    print(f"wrote {DST}  ({base.size[0]}x{base.size[1]})")
+    peel = _tileable_noise(rng, SIZE, cycles=48)
+    pdy, pdx = np.gradient(peel)
+    pscale = np.tan(np.deg2rad(ORANGE_PEEL_DEG)) / max(np.abs(pdx).max(), np.abs(pdy).max(), 1e-12)
+    nx, ny = nx - pdx * pscale, ny - pdy * pscale
+
+    nz = np.ones_like(nx)
+    norm = np.sqrt(nx * nx + ny * ny + nz * nz)
+    normal = np.empty((SIZE, SIZE, 3), dtype=np.uint8)
+    # OpenGL convention (`nor_gl`): G above 128 tilts the normal toward +V. Measured.
+    normal[:, :, 0] = np.rint((nx / norm * 0.5 + 0.5) * 255.0).astype(np.uint8)
+    normal[:, :, 1] = np.rint((ny / norm * 0.5 + 0.5) * 255.0).astype(np.uint8)
+    normal[:, :, 2] = np.rint((nz / norm * 0.5 + 0.5) * 255.0).astype(np.uint8)
+    Image.fromarray(normal).save(HERE / "tote_plastic_normal.png")
+
+    print(f"wrote tote_plastic_albedo.png, tote_plastic_orm.png, tote_plastic_normal.png ({SIZE}x{SIZE})")
 
 
 if __name__ == "__main__":

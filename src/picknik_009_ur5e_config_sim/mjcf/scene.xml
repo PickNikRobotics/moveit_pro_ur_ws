@@ -4,6 +4,28 @@
   <include file="assets/additions.xml" />
   <include file="assets/extra_objects.xml" />
 
+  <!-- Image-based lighting for Nyx. MuJoCo ignores <custom>, so its own renderer is
+       unaffected and the scene loads exactly as before.
+
+       Daylight through the roof skylights. The generated `studio` dome this replaces was
+       measured to be inert: swapping it for this sky at 2.0 -- a sevenfold change in
+       effective intensity -- moved the rendered mean by 0.01 of a grey level, because a
+       sealed ceiling and sixteen fixtures left the environment nothing to do. The ceiling
+       now has openings and there are fewer, stronger fixtures, so the environment is a real
+       light source again.
+
+       kloppenheim_07_puresky is CC0 (Poly Haven, Greg Zaal and Jarod Guest). It is also the
+       environment Genesis uses in the Nyx material example, which is why it is the reference
+       point for how this scene should read.
+
+       Multiplier 4.0, set by measurement: with the fixtures off, the sky carries the render
+       from mean 45 to 80, so this is where daylight leads and the bays fill rather than the
+       other way round. -->
+  <custom>
+    <text name="nyx_env_map" data="assets/textures/kloppenheim_07_puresky_2k.hdr" />
+    <text name="nyx_env_multiplier" data="4.0" />
+  </custom>
+
   <!-- welds for suction -->
   <equality>
     <weld

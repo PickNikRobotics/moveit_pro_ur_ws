@@ -11,6 +11,9 @@
   </option>
 
   <asset>
+    <texture type="2d" name="groundplane_alb" file="textures/groundplane_albedo.png" />
+    <texture type="2d" name="groundplane_nrm" file="textures/groundplane_normal.png" />
+    <texture type="2d" name="groundplane_orm" file="textures/groundplane_orm.png" />
     <!-- Collision STLs (also used as visuals on non-UR5e parts), loaded with package:// from the
          description packages that ship them rather than copied here. -->
     <mesh name="base" file="package://ur_description/meshes/ur5e/collision/base.stl" />
@@ -57,29 +60,45 @@
     <mesh name="ur5e_wrist3" file="ur5e_visual/wrist3.obj" />
 
     <!-- UR5e color materials (rgba values from mujoco_menagerie ur5e_globals). -->
+    <!-- Explicit PBR scalars. Without them these four fall back to name-based heuristics,
+         which match none of these names, so roughness came from shininess and metalness
+         defaulted to 0 -- every link rendered as a rough dielectric. The link shells are
+         aluminium and need metalness 1 to pick up the fixtures at all. -->
+    <!-- matte black plastic trim. -->
     <material
       name="ur5e_black"
       rgba="0.033 0.033 0.033 1"
       specular="0.5"
       shininess="0.25"
+      roughness="0.52"
+      metallic="0"
     />
+    <!-- moulded joint covers. -->
     <material
       name="ur5e_jointgray"
       rgba="0.278 0.278 0.278 1"
       specular="0.5"
       shininess="0.25"
+      roughness="0.45"
+      metallic="0"
     />
+    <!-- cast/extruded aluminium link shells. -->
     <material
       name="ur5e_linkgray"
       rgba="0.82 0.82 0.82 1"
       specular="0.5"
       shininess="0.25"
+      roughness="0.35"
+      metallic="1"
     />
+    <!-- painted blue accent rings. -->
     <material
       name="ur5e_blue"
       rgba="0.49 0.678 0.8 1"
       specular="0.5"
       shininess="0.25"
+      roughness="0.32"
+      metallic="0"
     />
   </asset>
 
@@ -94,38 +113,28 @@
   </contact>
 
   <asset>
-    <!--
-      Grocery-store floor: cream/gray procedural tile with subtle grout edges.
-      Tile-pitch math: builtin="checker" produces a 2x2 alternating pattern
-      per rep, so the visible tile is HALF the rep pitch. texrepeat="1 1" with
-      texuniform="true" means 1 rep per world meter -> 0.5 m visible tiles
-      (~20 inch grocery-floor pitch). Larger tiles also survive minification
-      at high (top-down) camera angles, where the previous 0.25 m tiles got
-      averaged away by mipmapping into a uniform gray. rgb1/rgb2 contrast is
-      bumped so even when adjacent tiles blend in the mipmap chain the
-      residual difference still reads. The previous mark="edge" attribute
-      produced visible Moiré "wavy dark band" artifacts under mipmap
-      minification at grazing camera angles, so it has been removed.
-    -->
-    <texture
-      type="2d"
-      name="groundplane"
-      builtin="checker"
-      mark="none"
-      rgb1="0.82 0.80 0.75"
-      rgb2="0.55 0.53 0.49"
-      width="512"
-      height="512"
-    />
+                <!-- Painted concrete, CC0 from Poly Haven (painted_concrete_02). An industrial coated
+         slab: the paint film gives a broad sheen for the fixtures and roof lights to sit in,
+         while the wear and scuffing underneath give the reflections something to break up
+         against. The catalogue's own scoring would have vetoed it for weathering, which is
+         why it is named explicitly here rather than auto-picked.
+
+         roughness="1.0" and metallic="0" so the fetched ORM map governs: Nyx multiplies the
+         scalar by the map, and `apply` does not neutralise scalars the way `generate` does,
+         so an authored value would silently darken the fetched roughness.
+
+         texrepeat 1 puts one copy of the asset per metre. scene_camera looks straight down,
+         so check that view when changing it. -->
     <material
       name="groundplane"
-      texture="groundplane"
       texuniform="true"
       texrepeat="1 1"
-      specular="0.1"
-      shininess="0.3"
-      reflectance="0"
-    />
+      roughness="1.0"
+      metallic="0">
+                  <layer role="rgb" texture="groundplane_alb" />
+                  <layer role="normal" texture="groundplane_nrm" />
+                  <layer role="orm" texture="groundplane_orm" />
+                </material>
 
     <!--
       Grocery-store skybox: 4-column x 3-row cube unfold (".U..LFRB.D..").
@@ -141,6 +150,33 @@
       file="textures/grocery_skybox.png"
       gridsize="3 4"
       gridlayout=".U..LFRB.D.."
+    />
+    <!-- Fluorescent tube face. `emission` is what the Nyx exporter turns into a real
+         emissive surface, so the fixtures appear in reflections on the epoxy floor
+         rather than only illuminating it. Cool-white to match the spot lights below. -->
+    <material
+      name="fluorescent_tube"
+      rgba="0.95 0.98 1.0 1"
+      emission="1.0"
+      specular="0.1"
+      shininess="0.1"
+    />
+    <!-- EPick suction gripper: moulded black plastic. The six gripper geoms carried a bare
+         rgba and no material at all, so they fell through to the name heuristics, which match
+         none of these names -- they rendered as flat mid-grey with no specular character.
+         Roughness 0.12 is the gloss of an injection-moulded housing straight out of the tool;
+         metallic="0" keeps it dielectric, so the highlight stays white rather than taking the
+         body colour the way a metal's would. The albedo is near-black on purpose: a glossy
+         dark plastic reads as dark because almost all of what you see off it is the specular
+         highlight, so the diffuse term has to sit low or the part turns grey. -->
+    <material
+      name="epick_black_plastic"
+      rgba="0.022 0.022 0.025 1"
+      metallic="0"
+      roughness="0.12"
+      specular="0.8"
+      shininess="0.9"
+      reflectance="0.12"
     />
   </asset>
 
@@ -161,41 +197,242 @@
   </visual>
 
   <worldbody>
-    <!-- Key light: warm overhead, casts shadows. -->
-    <!-- <light pos="0 0 2.5" dir="0 0 -1" directional="true" /> -->
+    <!-- Overhead bay lighting. Six fixtures, not sixteen: many dim sources is the
+         definition of flat lighting, and sixteen of them also swamped the environment so
+         thoroughly that the sky contributed nothing measurable. Six stronger ones throw
+         directional shadows and leave room for daylight from the skylights above.
+
+         Mounted 2.56 m above the floor (floor sits at z=-0.812). Each carries an emissive
+         tube face, which Nyx does light the scene from -- measured: with every analytic
+         light removed, the emissive room surfaces alone still render at mean 53. -->
     <light
-      name="key_light"
-      pos="1.0 -0.5 2.5"
-      dir="-0.3 0.2 -1"
-      directional="true"
+      name="bay_front_l"
+      pos="-2.2 -1.25 1.75"
+      dir="0 0 -1"
+      directional="false"
+      cutoff="82"
+      exponent="2"
       castshadow="true"
-      diffuse="0.55 0.53 0.48"
-      specular="0.10 0.10 0.10"
+      diffuse="0.026 0.027 0.028"
+      specular="0.12 0.12 0.13"
     />
-    <!-- Cool fill light: opposite side, no shadows, softens dark side. -->
     <light
-      name="fill_light"
-      pos="-1.0 1.0 2.0"
-      dir="0.3 -0.2 -1"
-      directional="true"
-      castshadow="false"
-      diffuse="0.50 0.52 0.58"
-      specular="0.02 0.02 0.02"
+      name="bay_front_c"
+      pos="0.0 -1.25 1.75"
+      dir="0 0 -1"
+      directional="false"
+      cutoff="82"
+      exponent="2"
+      castshadow="true"
+      diffuse="0.026 0.027 0.028"
+      specular="0.12 0.12 0.13"
     />
-    <!-- Front light: directional, no shadow, points horizontally toward the
-         shelves (+Y) with a slight downward tilt. Hits operator-facing item
-         fronts at full diffuse but contributes little to top surfaces, so it
-         brightens the shelved decorative items without re-washing the bin
-         top-down view. -->
     <light
-      name="front_light"
-      pos="0 -2 1.5"
-      dir="0 1 -0.2"
-      directional="true"
-      castshadow="false"
-      diffuse="0.30 0.30 0.32"
-      specular="0.05 0.05 0.05"
+      name="bay_front_r"
+      pos="2.2 -1.25 1.75"
+      dir="0 0 -1"
+      directional="false"
+      cutoff="82"
+      exponent="2"
+      castshadow="true"
+      diffuse="0.026 0.027 0.028"
+      specular="0.12 0.12 0.13"
     />
+    <light
+      name="bay_rear_l"
+      pos="-2.2 0.45 1.75"
+      dir="0 0 -1"
+      directional="false"
+      cutoff="82"
+      exponent="2"
+      castshadow="true"
+      diffuse="0.026 0.027 0.028"
+      specular="0.12 0.12 0.13"
+    />
+    <light
+      name="bay_rear_c"
+      pos="0.0 0.45 1.75"
+      dir="0 0 -1"
+      directional="false"
+      cutoff="82"
+      exponent="2"
+      castshadow="true"
+      diffuse="0.026 0.027 0.028"
+      specular="0.12 0.12 0.13"
+    />
+    <light
+      name="bay_rear_r"
+      pos="2.2 0.45 1.75"
+      dir="0 0 -1"
+      directional="false"
+      cutoff="82"
+      exponent="2"
+      castshadow="true"
+      diffuse="0.026 0.027 0.028"
+      specular="0.12 0.12 0.13"
+    />
+    <!-- Two-lamp troffers rather than one wide tube each. The lighting is unchanged -- the
+         six spot lights above still do all the work -- but a glossy tote reflects the
+         ceiling, and six broad rectangles reflected as six broad rectangles. Splitting each
+         fixture into a pair of narrow lamps breaks that reflection up without touching the
+         illumination. -->
+    <body name="light_fixtures" pos="0 0 0">
+      <geom
+        name="fixture_front_l_0"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="-2.2 -1.305 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_front_l_1"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="-2.2 -1.195 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_front_c_0"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="0.0 -1.305 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_front_c_1"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="0.0 -1.195 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_front_r_0"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="2.2 -1.305 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_front_r_1"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="2.2 -1.195 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_rear_l_0"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="-2.2 0.395 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_rear_l_1"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="-2.2 0.505 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_rear_c_0"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="0.0 0.395 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_rear_c_1"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="0.0 0.505 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_rear_r_0"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="2.2 0.395 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_rear_r_1"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="2.2 0.505 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+    </body>
+    <!-- T-bar grid on the ceiling underside. Visual only, and not a light source: it exists
+         so the ceiling reflects as a ceiling rather than as three blank slabs. 0.6 m runners
+         and 1.2 m cross tees, the usual suspended-grid module. -->
+    <body name="ceiling_grid" pos="0 0 0">
+      <geom name="tbar_run_0" type="box" size="4.0 0.018 0.012" pos="0 -2.8 2.186"
+            material="room_ceiling_material" contype="0" conaffinity="0" group="2" />
+      <geom name="tbar_run_1" type="box" size="4.0 0.018 0.012" pos="0 -2.2 2.186"
+            material="room_ceiling_material" contype="0" conaffinity="0" group="2" />
+      <geom name="tbar_run_2" type="box" size="4.0 0.018 0.012" pos="0 -1.6 2.186"
+            material="room_ceiling_material" contype="0" conaffinity="0" group="2" />
+      <geom name="tbar_run_3" type="box" size="4.0 0.018 0.012" pos="0 -1.0 2.186"
+            material="room_ceiling_material" contype="0" conaffinity="0" group="2" />
+      <geom name="tbar_run_4" type="box" size="4.0 0.018 0.012" pos="0 -0.4 2.186"
+            material="room_ceiling_material" contype="0" conaffinity="0" group="2" />
+      <geom name="tbar_run_5" type="box" size="4.0 0.018 0.012" pos="0 0.2 2.186"
+            material="room_ceiling_material" contype="0" conaffinity="0" group="2" />
+      <geom name="tbar_run_6" type="box" size="4.0 0.018 0.012" pos="0 0.8 2.186"
+            material="room_ceiling_material" contype="0" conaffinity="0" group="2" />
+      <geom name="tbar_run_7" type="box" size="4.0 0.018 0.012" pos="0 1.4 2.186"
+            material="room_ceiling_material" contype="0" conaffinity="0" group="2" />
+      <geom name="tbar_tee_0" type="box" size="0.018 2.2 0.012" pos="-3.6 -0.6 2.186"
+            material="room_ceiling_material" contype="0" conaffinity="0" group="2" />
+      <geom name="tbar_tee_1" type="box" size="0.018 2.2 0.012" pos="-2.4 -0.6 2.186"
+            material="room_ceiling_material" contype="0" conaffinity="0" group="2" />
+      <geom name="tbar_tee_2" type="box" size="0.018 2.2 0.012" pos="-1.2 -0.6 2.186"
+            material="room_ceiling_material" contype="0" conaffinity="0" group="2" />
+      <geom name="tbar_tee_3" type="box" size="0.018 2.2 0.012" pos="0.0 -0.6 2.186"
+            material="room_ceiling_material" contype="0" conaffinity="0" group="2" />
+      <geom name="tbar_tee_4" type="box" size="0.018 2.2 0.012" pos="1.2 -0.6 2.186"
+            material="room_ceiling_material" contype="0" conaffinity="0" group="2" />
+      <geom name="tbar_tee_5" type="box" size="0.018 2.2 0.012" pos="2.4 -0.6 2.186"
+            material="room_ceiling_material" contype="0" conaffinity="0" group="2" />
+      <geom name="tbar_tee_6" type="box" size="0.018 2.2 0.012" pos="3.6 -0.6 2.186"
+            material="room_ceiling_material" contype="0" conaffinity="0" group="2" />
+    </body>
     <body name="floor_body" pos="0 0 -0.8120632171630859">
       <geom
         name="floor"
@@ -724,16 +961,16 @@
                                       conaffinity="0"
                                       group="2"
                                       density="0"
-                                      rgba="0.25 0.25 0.25 1"
                                       mesh="epick_body"
                                       name="epick_body"
+                                      material="epick_black_plastic"
                                     />
                                     <geom
                                       size="0.044 0.05115"
                                       type="cylinder"
-                                      rgba="0.25 0.25 0.25 1"
                                       group="3"
                                       name="epick_body2"
+                                      material="epick_black_plastic"
                                     />
                                     <body
                                       name="epick_extension"
@@ -747,16 +984,16 @@
                                         conaffinity="0"
                                         group="2"
                                         density="0"
-                                        rgba="0.25 0.25 0.25 1"
                                         name="epick_extension"
-                                      />
+                                      material="epick_black_plastic"
+                                    />
                                       <geom
                                         size="0.005 0.044"
                                         type="cylinder"
-                                        rgba="0.25 0.25 0.25 1"
                                         group="3"
                                         name="epick_extension2"
-                                      />
+                                      material="epick_black_plastic"
+                                    />
                                       <body
                                         name="epick_suction_cup"
                                         pos="0 0 0.0515"
@@ -769,16 +1006,16 @@
                                           conaffinity="0"
                                           group="2"
                                           density="0"
-                                          rgba="0.25 0.25 0.25 1"
                                           name="epick_suction_cup"
-                                        />
+                                      material="epick_black_plastic"
+                                    />
                                         <geom
                                           size="0.012 0.0075"
                                           type="cylinder"
-                                          rgba="0.25 0.25 0.25 1"
                                           group="3"
                                           name="epick_suction_cup2"
-                                        />
+                                      material="epick_black_plastic"
+                                    />
                                         <body
                                           name="epick_tip"
                                           pos="0 0 0.0075"
@@ -868,8 +1105,10 @@
                                     quat="0.5 -0.5 0.5 -0.5"
                                     gravcomp="1"
                                   >
-                                    <!-- Wrist camera disabled in sim to save render cost; not used
-                                         on a regular basis. Re-enable when needed.
+                                    <!-- Costs a render pass per frame, so it was previously
+                                         disabled. Enabled because the wrist view is the one that
+                                         moves, which is what makes reflections on the epoxy floor
+                                         and the stainless top readable. -->
                                     <camera
                                       name="wrist_mounted_camera"
                                       pos="0 0 0"
@@ -878,7 +1117,6 @@
                                       resolution="1280 960"
                                       quat="0.0 -1.0 0.0 0.0"
                                     />
-                                    -->
                                     <site
                                       name="wrist_mounted_camera_optical_frame"
                                       pos="0 0 0"
