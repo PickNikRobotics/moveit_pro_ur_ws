@@ -37,7 +37,7 @@
     <SubTree
       ID="Unshelve Shopping List"
       name="FulfillOrderIntoRightBag"
-      _collapsed="true"
+      _collapsed="false"
       use_shopping_list="{use_shopping_list}"
       wait_for_orders="{wait_for_orders}"
       idle_refresh_period="{idle_refresh_period}"
