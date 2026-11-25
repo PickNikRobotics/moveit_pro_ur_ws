@@ -51,6 +51,10 @@
   <!-- Simulation parameters -->
   <xacro:arg name="use_fake_hardware" default="true" />
   <xacro:arg name="fake_hw_mode" default="mock"/> <!-- options: 'mujoco', 'mock'-->
+  <!-- fake_hw_mode mujoco only: the sim package whose urdf/ur_mujoco_ros2_control.xacro
+       (MuJoCo model, cameras) is included. The EPick sim is the default; the 2F-85 sim
+       config sets its own. See design_docs/sim_2f85.md. -->
+  <xacro:arg name="mujoco_sim_package" default="picknik_009_ur5e_config_sim" />
   <xacro:arg name="mock_sensor_commands" default="false" />
   <xacro:arg name="simulation_controllers" default="" />
 
@@ -86,6 +90,17 @@
        opening and closing alike, read once by robotiq_driver at start-up. 1.0 is the
        driver's default. -->
   <xacro:arg name="robotiq_2f85_speed_multiplier" default="1.0" />
+  <!-- robotiq_2f85 only: finger tips this many millimetres longer than stock, for
+       comparing finger lengths in the 2F-85 sim. "0" (stock, every hardware config) or
+       one of the generated lengths below; anything else fails the description here.
+       grasp_link moves down with the pads, so the grasp math is unchanged. The 2F-85 sim
+       picks the matching MuJoCo model from the same arg. See
+       design_docs/robotiq_2f85_finger_extensions.md. -->
+  <xacro:arg name="robotiq_2f85_finger_extension_mm" default="0" />
+  <xacro:property
+    name="robotiq_2f85_finger_extension"
+    value="${dict([('0', 0.0), ('10', 0.010), ('20', 0.020), ('30', 0.030)])['$(arg robotiq_2f85_finger_extension_mm)']}"
+  />
   <xacro:arg name="epick_extension_radius" default="0.005" />
   <xacro:arg name="epick_extension_length" default="0.1" />
   <xacro:arg name="epick_suction_cup_radius" default="0.012" />
@@ -335,25 +350,48 @@
 
   <!-- Robotiq 2F-85 2-finger gripper, as mounted in moveit_pro_ur_ws's ur_mock. -->
   <xacro:if value="${end_effector == 'robotiq_2f85'}">
-    <xacro:include filename="$(find robotiq_description)/urdf/robotiq_2f_85_macro.urdf.xacro"/>
-    <xacro:robotiq_gripper
-      name="RobotiqGripperHardwareInterface"
-      prefix="$(arg tf_prefix)"
-      parent="gripper_mount_link"
-      use_fake_hardware="$(arg gripper_use_fake_hardware)"
-      sim_gazebo="false"
-      com_port="$(arg robotiq_2f85_com_port)"
-      gripper_force_multiplier="$(arg robotiq_2f85_force_multiplier)"
-      gripper_speed_multiplier="$(arg robotiq_2f85_speed_multiplier)"
-    >
-      <origin xyz="0 0 0" rpy="0 0 0"/>
-    </xacro:robotiq_gripper>
-    <!-- Between the finger pads, +Z along the approach. -->
+    <!-- Stock tips: the upstream macro. Longer tips: the vendored copy, which differs only
+         in the finger-tip meshes (description/robotiq_2f85/). -->
+    <xacro:if value="${robotiq_2f85_finger_extension == 0.0}">
+      <xacro:include filename="$(find robotiq_description)/urdf/robotiq_2f_85_macro.urdf.xacro"/>
+      <xacro:robotiq_gripper
+        name="RobotiqGripperHardwareInterface"
+        prefix="$(arg tf_prefix)"
+        parent="gripper_mount_link"
+        use_fake_hardware="$(arg gripper_use_fake_hardware)"
+        include_ros2_control="${not (str(use_fake_hardware_prop).lower() == 'true' and fake_hw_mode_prop == 'mujoco')}"
+        sim_gazebo="false"
+        com_port="$(arg robotiq_2f85_com_port)"
+        gripper_force_multiplier="$(arg robotiq_2f85_force_multiplier)"
+        gripper_speed_multiplier="$(arg robotiq_2f85_speed_multiplier)"
+      >
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+      </xacro:robotiq_gripper>
+    </xacro:if>
+    <xacro:unless value="${robotiq_2f85_finger_extension == 0.0}">
+      <xacro:include filename="$(find picknik_009_ur5e_config)/description/robotiq_2f85/robotiq_2f85_long_tips_macro.urdf.xacro"/>
+      <xacro:robotiq_gripper_long_tips
+        name="RobotiqGripperHardwareInterface"
+        tip_extension_mm="$(arg robotiq_2f85_finger_extension_mm)"
+        prefix="$(arg tf_prefix)"
+        parent="gripper_mount_link"
+        use_fake_hardware="$(arg gripper_use_fake_hardware)"
+        include_ros2_control="${not (str(use_fake_hardware_prop).lower() == 'true' and fake_hw_mode_prop == 'mujoco')}"
+        sim_gazebo="false"
+        com_port="$(arg robotiq_2f85_com_port)"
+        gripper_force_multiplier="$(arg robotiq_2f85_force_multiplier)"
+        gripper_speed_multiplier="$(arg robotiq_2f85_speed_multiplier)"
+      >
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+      </xacro:robotiq_gripper_long_tips>
+    </xacro:unless>
+    <!-- Between the finger pads, +Z along the approach. Longer tips carry the pads, and so
+         grasp_link, further out. -->
     <link name="grasp_link"/>
     <joint name="grasp_link_joint" type="fixed">
       <parent link="robotiq_85_base_link"/>
       <child link="grasp_link"/>
-      <origin xyz="0.0 0.0 0.134" rpy="0.0 0.0 ${pi}"/>
+      <origin xyz="0.0 0.0 ${0.134 + robotiq_2f85_finger_extension}" rpy="0.0 0.0 ${pi}"/>
     </joint>
   </xacro:if>
 
@@ -394,7 +432,17 @@
   <!-- Include the selected ros2_control backend when using fake hardware. -->
   <xacro:if value="$(arg use_fake_hardware)">
     <xacro:if value="${fake_hw_mode_prop == 'mujoco'}">
-      <xacro:include filename="$(find picknik_009_ur5e_config_sim)/urdf/ur_mujoco_ros2_control.xacro"/>
+      <!-- One include per sim package: xacro cannot nest an arg inside a find, and it only
+           evaluates the branch it takes. Under MuJoCo the 2F-85 has no ros2_control block of its
+           own (see include_ros2_control above): MujocoSystem exports its knuckle from the
+           same-named MJCF actuator. -->
+      <xacro:property name="mujoco_sim_package" value="$(arg mujoco_sim_package)"/>
+      <xacro:if value="${mujoco_sim_package == 'picknik_009_ur5e_config_sim'}">
+        <xacro:include filename="$(find picknik_009_ur5e_config_sim)/urdf/ur_mujoco_ros2_control.xacro"/>
+      </xacro:if>
+      <xacro:if value="${mujoco_sim_package == 'picknik_009_ur5e_2f85_config_sim'}">
+        <xacro:include filename="$(find picknik_009_ur5e_2f85_config_sim)/urdf/ur_mujoco_ros2_control.xacro"/>
+      </xacro:if>
     </xacro:if>
     <xacro:if value="${fake_hw_mode_prop == 'mock'}">
       <xacro:include filename="$(find picknik_009_ur5e_config)/description/ur_mock_ros2_control.urdf.xacro"/>

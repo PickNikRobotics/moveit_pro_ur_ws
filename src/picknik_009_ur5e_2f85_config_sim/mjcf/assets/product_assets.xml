@@ -1,0 +1,368 @@
+<products>
+  <asset>
+    <mesh
+      name="tuna_fish_can_visual_mesh"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/tuna_fish_can/textured.obj"
+    />
+    <mesh
+      name="tuna_fish_can_collision_mesh_0"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/tuna_fish_can/textured_coacd_0.stl"
+    />
+    <mesh
+      name="tuna_fish_can_collision_mesh_1"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/tuna_fish_can/textured_coacd_1.stl"
+    />
+    <mesh
+      name="tuna_fish_can_collision_mesh_2"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/tuna_fish_can/textured_coacd_2.stl"
+    />
+    <mesh
+      name="tuna_fish_can_collision_mesh_3"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/tuna_fish_can/textured_coacd_3.stl"
+    />
+    <mesh
+      name="tuna_fish_can_collision_mesh_4"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/tuna_fish_can/textured_coacd_4.stl"
+    />
+    <texture
+      name="tuna_fish_can_texture"
+      type="2d"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/tuna_fish_can/texture_map.png"
+    />
+    <material
+      name="tuna_fish_can_material"
+      texture="tuna_fish_can_texture"
+      specular="0.20"
+      shininess="0.40"
+    />
+
+    <mesh
+      name="tomato_soup_can_visual_mesh"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/tomato_soup_can/textured.obj"
+    />
+    <mesh
+      name="tomato_soup_can_collision_mesh_0"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/tomato_soup_can/textured_coacd_0.stl"
+    />
+    <mesh
+      name="tomato_soup_can_collision_mesh_1"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/tomato_soup_can/textured_coacd_1.stl"
+    />
+    <mesh
+      name="tomato_soup_can_collision_mesh_2"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/tomato_soup_can/textured_coacd_2.stl"
+    />
+    <mesh
+      name="tomato_soup_can_collision_mesh_3"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/tomato_soup_can/textured_coacd_3.stl"
+    />
+    <mesh
+      name="tomato_soup_can_collision_mesh_4"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/tomato_soup_can/textured_coacd_4.stl"
+    />
+    <texture
+      name="tomato_soup_can_texture"
+      type="2d"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/tomato_soup_can/texture_map.png"
+    />
+    <material
+      name="tomato_soup_can_material"
+      texture="tomato_soup_can_texture"
+      specular="0.20"
+      shininess="0.40"
+    />
+
+    <mesh
+      name="sugar_box_visual_mesh"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/sugar_box/textured.obj"
+    />
+    <texture
+      name="sugar_box_texture"
+      type="2d"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/sugar_box/texture_map.png"
+    />
+    <material
+      name="sugar_box_material"
+      roughness="1.0"
+      metallic="0"
+      specular="0.25"
+      shininess="0.35"
+    >
+      <layer role="rgb" texture="sugar_box_texture" />
+      <layer role="normal" texture="crn_nrm" />
+      <layer role="orm" texture="crn_orm" />
+    </material>
+
+    <mesh
+      name="cracker_box_visual_mesh"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/cracker_box/textured.obj"
+    />
+    <texture
+      name="cracker_box_texture"
+      type="2d"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/cracker_box/texture_map.png"
+    />
+    <material
+      name="cracker_box_material"
+      roughness="1.0"
+      metallic="0"
+      specular="0.25"
+      shininess="0.35"
+    >
+      <layer role="rgb" texture="cracker_box_texture" />
+      <layer role="normal" texture="crn_nrm" />
+      <layer role="orm" texture="crn_orm" />
+    </material>
+
+    <mesh
+      name="gelatin_box_visual_mesh"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/gelatin_box/textured.obj"
+    />
+    <texture
+      name="gelatin_box_texture"
+      type="2d"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/gelatin_box/texture_map.png"
+    />
+    <material
+      name="gelatin_box_material"
+      rgba="0.75 0.75 0.75 1"
+      roughness="1.0"
+      metallic="0"
+      specular="0.25"
+      shininess="0.35"
+    >
+      <layer role="rgb" texture="gelatin_box_texture" />
+      <layer role="normal" texture="crn_nrm" />
+      <layer role="orm" texture="crn_orm" />
+    </material>
+
+    <mesh
+      name="master_chef_can_visual_mesh"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/master_chef_can/textured.obj"
+    />
+    <mesh
+      name="master_chef_can_collision_mesh_0"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/master_chef_can/textured_coacd_0.stl"
+    />
+    <mesh
+      name="master_chef_can_collision_mesh_1"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/master_chef_can/textured_coacd_1.stl"
+    />
+    <mesh
+      name="master_chef_can_collision_mesh_2"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/master_chef_can/textured_coacd_2.stl"
+    />
+    <mesh
+      name="master_chef_can_collision_mesh_3"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/master_chef_can/textured_coacd_3.stl"
+    />
+    <mesh
+      name="master_chef_can_collision_mesh_4"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/master_chef_can/textured_coacd_4.stl"
+    />
+    <texture
+      name="master_chef_can_texture"
+      type="2d"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/master_chef_can/texture_map.png"
+    />
+    <material
+      name="master_chef_can_material"
+      texture="master_chef_can_texture"
+      specular="0.20"
+      shininess="0.40"
+    />
+
+    <mesh
+      name="potted_meat_can_visual_mesh"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/potted_meat_can/textured.obj"
+    />
+    <mesh
+      name="potted_meat_can_collision_mesh_0"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/potted_meat_can/textured_coacd_0.stl"
+    />
+    <mesh
+      name="potted_meat_can_collision_mesh_1"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/potted_meat_can/textured_coacd_1.stl"
+    />
+    <mesh
+      name="potted_meat_can_collision_mesh_2"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/potted_meat_can/textured_coacd_2.stl"
+    />
+    <mesh
+      name="potted_meat_can_collision_mesh_3"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/potted_meat_can/textured_coacd_3.stl"
+    />
+    <mesh
+      name="potted_meat_can_collision_mesh_4"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/potted_meat_can/textured_coacd_4.stl"
+    />
+    <texture
+      name="potted_meat_can_texture"
+      type="2d"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/potted_meat_can/texture_map.png"
+    />
+    <material
+      name="potted_meat_can_material"
+      texture="potted_meat_can_texture"
+      specular="0.20"
+      shininess="0.40"
+    />
+
+    <mesh
+      name="pudding_box_visual_mesh"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/pudding_box/textured.obj"
+    />
+    <!-- The YCB pudding box is 113 mm across its face; the cell's pudding (exemplars.yaml, the size
+         the planner uses) is 70 mm. Narrowed along the mesh's y (its face width) for the pickable
+         puddings, so the 2F-85's 85 mm stroke fits around it as on the real shelf; the decorative
+         shelved_products keep the original. See design_docs/sim_2f85.md. -->
+    <mesh
+      name="pudding_box_catalog_visual_mesh"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/pudding_box/textured.obj"
+      scale="1 0.6195 1"
+    />
+    <texture
+      name="pudding_box_texture"
+      type="2d"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/pudding_box/texture_map.png"
+    />
+    <material
+      name="pudding_box_material"
+      rgba="0.75 0.75 0.75 1"
+      roughness="1.0"
+      metallic="0"
+      specular="0.25"
+      shininess="0.35"
+    >
+      <layer role="rgb" texture="pudding_box_texture" />
+      <layer role="normal" texture="crn_nrm" />
+      <layer role="orm" texture="crn_orm" />
+    </material>
+
+    <!--
+      Decoration-only YCB items: visual mesh + texture + material only, no
+      collision meshes. Used by the shelved_* bodies on the four flanking
+      decorative shelf units; those bodies are visual-only (group=2,
+      contype=0 conaffinity=0) and never participate in physics or planning.
+    -->
+    <!-- Collision for the pickable mustard bottle (the EPick sim only shows it as decoration). -->
+    <mesh
+      name="mustard_bottle_collision_mesh_0"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/mustard_bottle/textured_coacd_0.stl"
+    />
+    <mesh
+      name="mustard_bottle_collision_mesh_1"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/mustard_bottle/textured_coacd_1.stl"
+    />
+    <mesh
+      name="mustard_bottle_collision_mesh_2"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/mustard_bottle/textured_coacd_2.stl"
+    />
+    <mesh
+      name="mustard_bottle_visual_mesh"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/mustard_bottle/textured.obj"
+    />
+    <!-- The YCB mustard bottle is 96 mm across its face, wider than the 2F-85's 85 mm stroke; the
+         cell's French's squeeze bottle is about 62 mm (estimated against the pringles in a wrist
+         capture, not measured). Narrowed along the mesh's y (its face width), visual and collision
+         alike, for the pickable bottles, so the open fingers straddle it as on the real shelf
+         instead of pushing the column over; the decorative shelved_products keep the original.
+         See design_docs/sim_2f85.md. -->
+    <mesh
+      name="mustard_bottle_catalog_visual_mesh"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/mustard_bottle/textured.obj"
+      scale="1 0.65 1"
+    />
+    <mesh
+      name="mustard_bottle_catalog_collision_mesh_0"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/mustard_bottle/textured_coacd_0.stl"
+      scale="1 0.65 1"
+    />
+    <mesh
+      name="mustard_bottle_catalog_collision_mesh_1"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/mustard_bottle/textured_coacd_1.stl"
+      scale="1 0.65 1"
+    />
+    <mesh
+      name="mustard_bottle_catalog_collision_mesh_2"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/mustard_bottle/textured_coacd_2.stl"
+      scale="1 0.65 1"
+    />
+    <texture
+      name="mustard_bottle_texture"
+      type="2d"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/mustard_bottle/texture_map.png"
+    />
+    <material
+      name="mustard_bottle_material"
+      texture="mustard_bottle_texture"
+      specular="0.15"
+      shininess="0.30"
+    />
+
+    <mesh
+      name="bleach_cleanser_visual_mesh"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/bleach_cleanser/textured.obj"
+    />
+    <texture
+      name="bleach_cleanser_texture"
+      type="2d"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/bleach_cleanser/texture_map.png"
+    />
+    <material
+      name="bleach_cleanser_material"
+      texture="bleach_cleanser_texture"
+      specular="0.15"
+      shininess="0.30"
+    />
+
+    <mesh
+      name="windex_bottle_visual_mesh"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/windex_bottle/textured.obj"
+    />
+    <texture
+      name="windex_bottle_texture"
+      type="2d"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset/ycb/windex_bottle/texture_map.png"
+    />
+    <material
+      name="windex_bottle_material"
+      texture="windex_bottle_texture"
+      specular="0.15"
+      shininess="0.30"
+    />
+    <!-- Coated recycled paperboard (CRN), shared by every printed carton. Generated by
+         textures/generate_crn_paperboard.py. Authored 1:1 with each carton's artwork rather
+         than tiled, because texrepeat applies to every layer of a material at once — tiling
+         the grain would tile the print with it. -->
+    <texture
+      name="crn_nrm"
+      type="2d"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/textures/crn_normal.png"
+    />
+    <texture
+      name="crn_orm"
+      type="2d"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/textures/crn_orm.png"
+    />
+    <!-- The pickable pringles can: the Pringles tube from moveit_pro_flexiv_ws's rizon10s_sim, made by
+         pringles/generate_pringles.py from the shelf_stocking image exemplar photo (label on the
+         half facing local -x). Visual only; it collides as a cylinder (the generator's PRODUCTS
+         entry). -->
+    <mesh
+      name="pringles_visual_mesh"
+      file="package://picknik_009_ur5e_2f85_config_sim/mjcf/assets/pringles/textured.obj"
+    />
+    <texture
+      name="pringles_texture"
+      type="2d"
+      file="package://picknik_009_ur5e_2f85_config_sim/mjcf/assets/pringles/texture_map.png"
+    />
+    <material
+      name="pringles_material"
+      texture="pringles_texture"
+      specular="0.20"
+      shininess="0.40"
+    />
+  </asset>
+</products>

@@ -19,6 +19,32 @@ src/picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/*.obj
   Modified: no
 
 --------------------------------------------------------------------------------
+src/picknik_009_ur5e_2f85_config_sim/mjcf/assets/robotiq_2f85/*.stl
+
+  Source:   MuJoCo Menagerie, robotiq_2f85/assets (by way of picknik_accessories
+            and the shelf_stocking_ws soup-righting sim)
+            https://github.com/google-deepmind/mujoco_menagerie
+            Geometry identical to commit 1b93125c79bb; only the 80-byte STL header differs
+  License:  BSD-3-Clause, Copyright (c) 2013, ROS-Industrial
+            (src/picknik_009_ur5e_2f85_config_sim/mjcf/assets/robotiq_2f85/LICENSE)
+  Modified: renamed to the URDF link names (driver -> knuckle_link,
+            coupler -> finger_link, spring_link -> inner_knuckle_link,
+            follower -> finger_tip_link). base_mount.stl is not copied.
+
+--------------------------------------------------------------------------------
+src/picknik_009_ur5e_config/description/robotiq_2f85/robotiq_2f85_long_tips_macro.urdf.xacro
+
+  Source:   ros2_robotiq_gripper, robotiq_description/urdf/robotiq_2f_85_macro.urdf.xacro
+            https://github.com/PickNikRobotics/ros2_robotiq_gripper
+            commit 64e1b2e6704d2711c40a254efec778a83494e516
+  License:  BSD-3-Clause, Copyright (c) 2022, PickNik Robotics
+            (LICENSE.ros2_robotiq_gripper beside the file)
+  Modified: yes: the macro is renamed, takes tip_extension_mm, and points the
+            finger-tip links at meshes stretched at build time from the same
+            repository's tip meshes (notice in the file). The build also stretches
+            the 2F-85 sim's menagerie finger_tip_link.stl listed above.
+
+--------------------------------------------------------------------------------
 src/picknik_009_ur5e_config/description/wrist_camera_adapter/picknik_ur_camera_adapter.urdf.xacro
 src/picknik_009_ur5e_config/meshes/wrist_camera_adapter/picknik_ur5_realsense_camera_adapter_rev2.dae
 src/picknik_009_ur5e_config/meshes/wrist_camera_adapter/picknik_ur5_realsense_camera_adapter_rev2_collision.stl

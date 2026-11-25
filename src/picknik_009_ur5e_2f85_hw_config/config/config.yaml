@@ -70,3 +70,10 @@ ros2_control:
     - "joint_velocity_controller"
   controllers_not_managed: []
   controller_shared_topics: []
+
+# Parameters for the Runtime's ROS nodes, appended after their own (so they override them).
+# enable_bt_file_logging: the objective server writes one BT.CPP .btlog per run, with every node's
+# status change timestamped, which scripts/cycle_time_report.py reads to time every plan. Read at
+# startup: takes effect on a stack restart. See design_docs/cycle_time_monitor.md.
+ros_global_params:
+  enable_bt_file_logging: true

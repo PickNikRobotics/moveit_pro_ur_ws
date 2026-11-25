@@ -1,0 +1,1774 @@
+<?xml version="1.0" ?>
+<mujoco model="ur5e">
+  <compiler angle="radian" />
+
+  <!-- Per-camera user param 0 = depth_type (0 = RGB_DEPTH default, 1 = RGB_ONLY).
+       Used by picknik_mujoco_ros to skip depth/points rendering for RGB_ONLY cameras. -->
+  <size nuser_cam="1" />
+
+  <option integrator="implicitfast" timestep="0.003" viscosity="0.001">
+    <flag multiccd="enable" island="enable" sleep="enable" />
+  </option>
+
+  <asset>
+    <texture
+      type="2d"
+      name="groundplane_alb"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/textures/groundplane_albedo.png"
+    />
+    <texture
+      type="2d"
+      name="groundplane_nrm"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/textures/groundplane_normal.png"
+    />
+    <texture
+      type="2d"
+      name="groundplane_orm"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/textures/groundplane_orm.png"
+    />
+    <!-- Collision STLs (also used as visuals on non-UR5e parts), loaded with package:// from the
+         description packages that ship them rather than copied here. -->
+    <mesh
+      name="base"
+      file="package://ur_description/meshes/ur5e/collision/base.stl"
+    />
+    <mesh
+      name="shoulder"
+      file="package://ur_description/meshes/ur5e/collision/shoulder.stl"
+    />
+    <mesh
+      name="upperarm"
+      file="package://ur_description/meshes/ur5e/collision/upperarm.stl"
+    />
+    <mesh
+      name="forearm"
+      file="package://ur_description/meshes/ur5e/collision/forearm.stl"
+    />
+    <mesh
+      name="wrist1"
+      file="package://ur_description/meshes/ur5e/collision/wrist1.stl"
+    />
+    <mesh
+      name="wrist2"
+      file="package://ur_description/meshes/ur5e/collision/wrist2.stl"
+    />
+    <mesh
+      name="wrist3"
+      file="package://ur_description/meshes/ur5e/collision/wrist3.stl"
+    />
+    <mesh
+      name="picknik_ur5_realsense_camera_adapter_rev2_collision"
+      file="package://picknik_009_ur5e_config/meshes/wrist_camera_adapter/picknik_ur5_realsense_camera_adapter_rev2_collision.stl"
+    />
+    <mesh
+      name="ur_to_robotiq_adapter"
+      file="package://robotiq_description/meshes/collision/2f_85/ur_to_robotiq_adapter.stl"
+    />
+
+    <!--
+      mujoco_menagerie split-by-color visual meshes for the UR5e (vendored
+      locally into this package from the mujoco_menagerie UR5e model). Each link is split into two or
+      three OBJ files corresponding to the painted-black, joint-gray, and
+      Universal Robots blue regions of the real arm. Materials are assigned per
+      geom in the worldbody so the renderer treats them as separate colored
+      surfaces. See design_docs/sim_visuals.md for the body-frame caveat.
+    -->
+    <mesh
+      name="ur5e_base_0"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/base_0.obj"
+    />
+    <mesh
+      name="ur5e_base_1"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/base_1.obj"
+    />
+    <mesh
+      name="ur5e_shoulder_0"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/shoulder_0.obj"
+    />
+    <mesh
+      name="ur5e_shoulder_1"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/shoulder_1.obj"
+    />
+    <mesh
+      name="ur5e_shoulder_2"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/shoulder_2.obj"
+    />
+    <mesh
+      name="ur5e_upperarm_0"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/upperarm_0.obj"
+    />
+    <mesh
+      name="ur5e_upperarm_1"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/upperarm_1.obj"
+    />
+    <mesh
+      name="ur5e_upperarm_2"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/upperarm_2.obj"
+    />
+    <mesh
+      name="ur5e_upperarm_3"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/upperarm_3.obj"
+    />
+    <mesh
+      name="ur5e_forearm_0"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/forearm_0.obj"
+    />
+    <mesh
+      name="ur5e_forearm_1"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/forearm_1.obj"
+    />
+    <mesh
+      name="ur5e_forearm_2"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/forearm_2.obj"
+    />
+    <mesh
+      name="ur5e_forearm_3"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/forearm_3.obj"
+    />
+    <mesh
+      name="ur5e_wrist1_0"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/wrist1_0.obj"
+    />
+    <mesh
+      name="ur5e_wrist1_1"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/wrist1_1.obj"
+    />
+    <mesh
+      name="ur5e_wrist1_2"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/wrist1_2.obj"
+    />
+    <mesh
+      name="ur5e_wrist2_0"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/wrist2_0.obj"
+    />
+    <mesh
+      name="ur5e_wrist2_1"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/wrist2_1.obj"
+    />
+    <mesh
+      name="ur5e_wrist2_2"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/wrist2_2.obj"
+    />
+    <mesh
+      name="ur5e_wrist3"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur5e_visual/wrist3.obj"
+    />
+
+    <!-- UR5e color materials (rgba values from mujoco_menagerie ur5e_globals). -->
+    <!-- Explicit PBR scalars. Without them these four fall back to name-based heuristics,
+         which match none of these names, so roughness came from shininess and metalness
+         defaulted to 0 — every link rendered as a rough dielectric. The link shells are
+         aluminium and need metalness 1 to pick up the fixtures at all. -->
+    <!-- matte black plastic trim. -->
+    <material
+      name="ur5e_black"
+      rgba="0.033 0.033 0.033 1"
+      specular="0.5"
+      shininess="0.25"
+      roughness="0.52"
+      metallic="0"
+    />
+    <!-- moulded joint covers. -->
+    <material
+      name="ur5e_jointgray"
+      rgba="0.278 0.278 0.278 1"
+      specular="0.5"
+      shininess="0.25"
+      roughness="0.45"
+      metallic="0"
+    />
+    <!-- cast/extruded aluminium link shells. -->
+    <material
+      name="ur5e_linkgray"
+      rgba="0.82 0.82 0.82 1"
+      specular="0.5"
+      shininess="0.25"
+      roughness="0.35"
+      metallic="1"
+    />
+    <!-- painted blue accent rings. -->
+    <material
+      name="ur5e_blue"
+      rgba="0.49 0.678 0.8 1"
+      specular="0.5"
+      shininess="0.25"
+      roughness="0.32"
+      metallic="0"
+    />
+    <!-- Robotiq 2F-85 (picknik_accessories robotiq2f85_globals.xml) -->
+    <material name="robotiq_85_black" rgba="0.033 0.033 0.033 1" />
+    <material name="robotiq_85_gray" rgba="0.4627 0.4627 0.4627 1" />
+
+    <!-- Robotiq 2f85 meshes -->
+    <mesh name="robotiq_85_base" class="2f85" file="robotiq_2f85/base.stl" />
+    <mesh
+      name="robotiq_85_knuckle_link"
+      class="2f85"
+      file="robotiq_2f85/knuckle_link.stl"
+    />
+    <mesh
+      name="robotiq_85_inner_knuckle_link"
+      class="2f85"
+      file="robotiq_2f85/inner_knuckle_link.stl"
+    />
+    <mesh
+      name="robotiq_85_finger_link"
+      class="2f85"
+      file="robotiq_2f85/finger_link.stl"
+    />
+    <mesh
+      name="robotiq_85_finger_tip_link"
+      class="2f85"
+      file="robotiq_2f85/finger_tip_link.stl"
+    />
+    <mesh name="robotiq_85_pad" class="2f85" file="robotiq_2f85/pad.stl" />
+    <mesh
+      name="robotiq_85_silicone_pad"
+      class="2f85"
+      file="robotiq_2f85/silicone_pad.stl"
+    />
+  </asset>
+
+  <contact>
+    <exclude body1="base_link_inertia" body2="shoulder_link" />
+  </contact>
+
+  <asset>
+    <!-- Painted concrete, CC0 from Poly Haven (painted_concrete_02). An industrial coated
+         slab: the paint film gives a broad sheen for the fixtures and roof lights to sit in,
+         while the wear and scuffing underneath give the reflections something to break up
+         against. The catalogue's own scoring would have vetoed it for weathering, which is
+         why it is named explicitly here rather than auto-picked.
+
+         roughness="1.0" and metallic="0" so the fetched ORM map governs: Nyx multiplies the
+         scalar by the map, and `apply` does not neutralise scalars the way `generate` does,
+         so an authored value would silently darken the fetched roughness.
+
+         texrepeat 1 puts one copy of the asset per metre. scene_camera looks straight down,
+         so check that view when changing it. -->
+    <material
+      name="groundplane"
+      texuniform="true"
+      texrepeat="1 1"
+      roughness="1.0"
+      metallic="0"
+    >
+      <layer role="rgb" texture="groundplane_alb" />
+      <layer role="normal" texture="groundplane_nrm" />
+      <layer role="orm" texture="groundplane_orm" />
+    </material>
+
+    <!--
+      Grocery-store skybox: 4-column x 3-row cube unfold (".U..LFRB.D..").
+      The top cell is a cream suspended-tile ceiling with two warm
+      fluorescents; the four side cells share a stylized horizon view —
+      ceiling band on top, distant gondola shelving in the middle, cool
+      floor band on the bottom; the bottom cell is a neutral floor color
+      (covered by the actual floor plane in practice). Generated by
+      generate_grocery_skybox.py — re-run to reroll the gondola layout.
+    -->
+    <texture
+      type="skybox"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/textures/grocery_skybox.png"
+      gridsize="3 4"
+      gridlayout=".U..LFRB.D.."
+    />
+    <!-- Fluorescent tube face. `emission` is what the Nyx exporter turns into a real
+         emissive surface, so the fixtures appear in reflections on the epoxy floor
+         rather than only illuminating it. Cool-white to match the spot lights below. -->
+    <material
+      name="fluorescent_tube"
+      rgba="0.95 0.98 1.0 1"
+      emission="1.0"
+      specular="0.1"
+      shininess="0.1"
+    />
+  </asset>
+
+  <visual>
+    <!--
+      Headlight specular restored from 0 (which made all surfaces look
+      dead-matte) to a moderate value so plastic/metal/wood reads correctly.
+    -->
+    <headlight
+      diffuse="0.35 0.35 0.35"
+      ambient="0.25 0.25 0.27"
+      specular="0.10 0.10 0.10"
+    />
+    <rgba haze="0.85 0.88 0.92 1" />
+    <!-- MujocoSystem requires every (non-lidar) camera to render at exactly this size, so all
+         three cameras share the wrist Orbbec's colour resolution. -->
+    <global azimuth="120" elevation="-20" offwidth="1280" offheight="800" />
+    <map zfar="50" />
+    <quality shadowsize="4096" offsamples="8" />
+  </visual>
+
+  <!-- Robotiq 2F-85 actuation, contacts and linkage closure (picknik_accessories robotiq2f85_globals.xml).
+       The actuator keeps the URDF joint name so MujocoSystem exports robotiq_85_left_knuckle_joint/position;
+       the actuator itself is declared after the arm actuators. -->
+  <default>
+    <default class="2f85">
+      <mesh scale="0.001 0.001 0.001" />
+      <general biastype="affine" />
+
+      <joint axis="1 0 0" />
+      <!-- Knuckle damping is 10x the menagerie model's: at forcerange 20 the lighter damping lets a
+           saturated gripper oscillate instead of settling (design_docs/robot_description.md). -->
+      <default class="knuckle_link">
+        <joint
+          range="0 0.8"
+          armature="0.005"
+          damping="1.0"
+          solimplimit="0.95 0.99 0.001"
+          solreflimit="0.005 1"
+        />
+      </default>
+      <default class="finger_tip_link">
+        <joint
+          range="-0.872664 0.872664"
+          armature="0.001"
+          pos="0 -0.018 0.0065"
+          solimplimit="0.95 0.99 0.001"
+          solreflimit="0.005 1"
+        />
+      </default>
+      <default class="inner_knuckle_link">
+        <joint
+          range="-0.29670597283 0.8"
+          armature="0.001"
+          stiffness="0.05"
+          springref="2.62"
+          damping="0.00125"
+        />
+      </default>
+      <default class="finger_link">
+        <joint
+          range="-1.57 0"
+          armature="0.001"
+          solimplimit="0.95 0.99 0.001"
+          solreflimit="0.005 1"
+        />
+      </default>
+
+      <default class="2f85_visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2" />
+      </default>
+      <default class="2f85_collision">
+        <geom type="mesh" group="3" condim="6" />
+        <!-- Pad friction: 1.0 sliding (pad_box1 / pad_box2 were 0.7 / 0.6 from the
+             menagerie model), so a can gripped off-centre along its axis holds while
+             the wrist turns it. Torsional 0.03 (was the 0.005 default): a tall bottle
+             gripped low pivoted about the line between the pads during the fast carry and
+             was flung off; the real silicone pads grip a patch. 0.05 made cans cling to
+             the open fingers on release in scene_002, so stay below it. MuJoCo takes the
+             max of the two geoms' friction (the can's sliding value is also 1.0). -->
+        <default class="pad_box1">
+          <geom
+            mass="0"
+            type="box"
+            pos="0 -0.0026 0.028125"
+            size="0.011 0.004 0.009375"
+            friction="1.0 0.03 0.0001"
+            solimp="0.95 0.99 0.001"
+            solref="0.004 1"
+            priority="1"
+            rgba="0.55 0.55 0.55 1"
+          />
+        </default>
+        <default class="pad_box2">
+          <geom
+            mass="0"
+            type="box"
+            pos="0 -0.0026 0.009375"
+            size="0.011 0.004 0.009375"
+            friction="1.0 0.03 0.0001"
+            solimp="0.95 0.99 0.001"
+            solref="0.004 1"
+            priority="1"
+            rgba="0.45 0.45 0.45 1"
+          />
+        </default>
+      </default>
+    </default>
+  </default>
+
+  <contact>
+    <exclude body1="robotiq_85_base_link" body2="robotiq_85_left_finger_link" />
+    <exclude
+      body1="robotiq_85_base_link"
+      body2="robotiq_85_left_knuckle_link"
+    />
+    <exclude
+      body1="robotiq_85_base_link"
+      body2="robotiq_85_left_inner_knuckle_link"
+    />
+    <exclude
+      body1="robotiq_85_base_link"
+      body2="robotiq_85_left_finger_tip_link"
+    />
+    <exclude
+      body1="robotiq_85_left_finger_link"
+      body2="robotiq_85_left_knuckle_link"
+    />
+    <exclude
+      body1="robotiq_85_left_finger_link"
+      body2="robotiq_85_left_inner_knuckle_link"
+    />
+    <exclude
+      body1="robotiq_85_left_finger_link"
+      body2="robotiq_85_left_finger_tip_link"
+    />
+    <exclude
+      body1="robotiq_85_left_knuckle_link"
+      body2="robotiq_85_left_inner_knuckle_link"
+    />
+    <exclude
+      body1="robotiq_85_left_knuckle_link"
+      body2="robotiq_85_left_finger_tip_link"
+    />
+    <exclude
+      body1="robotiq_85_left_inner_knuckle_link"
+      body2="robotiq_85_left_finger_tip_link"
+    />
+    <exclude
+      body1="robotiq_85_base_link"
+      body2="robotiq_85_right_finger_link"
+    />
+    <exclude
+      body1="robotiq_85_base_link"
+      body2="robotiq_85_right_knuckle_link"
+    />
+    <exclude
+      body1="robotiq_85_base_link"
+      body2="robotiq_85_right_inner_knuckle_link"
+    />
+    <exclude
+      body1="robotiq_85_base_link"
+      body2="robotiq_85_right_finger_tip_link"
+    />
+    <exclude
+      body1="robotiq_85_right_finger_link"
+      body2="robotiq_85_right_knuckle_link"
+    />
+    <exclude
+      body1="robotiq_85_right_finger_link"
+      body2="robotiq_85_right_inner_knuckle_link"
+    />
+    <exclude
+      body1="robotiq_85_right_finger_link"
+      body2="robotiq_85_right_finger_tip_link"
+    />
+    <exclude
+      body1="robotiq_85_right_knuckle_link"
+      body2="robotiq_85_right_inner_knuckle_link"
+    />
+    <exclude
+      body1="robotiq_85_right_knuckle_link"
+      body2="robotiq_85_right_finger_tip_link"
+    />
+    <exclude
+      body1="robotiq_85_right_inner_knuckle_link"
+      body2="robotiq_85_right_finger_tip_link"
+    />
+  </contact>
+  <tendon>
+    <fixed name="split">
+      <joint joint="robotiq_85_right_knuckle_joint" coef="0.5" />
+      <joint joint="robotiq_85_left_knuckle_joint" coef="0.5" />
+    </fixed>
+  </tendon>
+  <equality>
+    <connect
+      anchor="0 0 0"
+      body1="robotiq_85_right_finger_tip_link"
+      body2="robotiq_85_right_finger_link"
+      solimp="0.95 0.99 0.001"
+      solref="0.005 1"
+    />
+    <connect
+      anchor="0 0 0"
+      body1="robotiq_85_left_finger_tip_link"
+      body2="robotiq_85_left_finger_link"
+      solimp="0.95 0.99 0.001"
+      solref="0.005 1"
+    />
+    <joint
+      joint1="robotiq_85_left_knuckle_joint"
+      joint2="robotiq_85_right_knuckle_joint"
+      polycoef="0 1 0 0 0"
+      solimp="0.95 0.99 0.001"
+      solref="0.005 1"
+    />
+    <!-- Parallel locking pins. With the pins in, the 2F-85 fingertips cannot
+         rotate relative to the base: each pad stays parallel to the closing
+         plane (fingertip angle = -knuckle angle) and a load anywhere on the
+         pad cannot tip the finger into the encompassing grip. -->
+    <joint
+      name="left_locking_pin"
+      joint1="robotiq_85_left_finger_tip_joint"
+      joint2="robotiq_85_left_knuckle_joint"
+      polycoef="0 -1 0 0 0"
+      solimp="0.95 0.99 0.001"
+      solref="0.005 1"
+    />
+    <joint
+      name="right_locking_pin"
+      joint1="robotiq_85_right_finger_tip_joint"
+      joint2="robotiq_85_right_knuckle_joint"
+      polycoef="0 -1 0 0 0"
+      solimp="0.95 0.99 0.001"
+      solref="0.005 1"
+    />
+  </equality>
+
+  <worldbody>
+    <!-- Overhead bay lighting. Six fixtures, not sixteen: many dim sources is the
+         definition of flat lighting, and sixteen of them also swamped the environment so
+         thoroughly that the sky contributed nothing measurable. Six stronger ones throw
+         directional shadows and leave room for daylight from the skylights above.
+
+         Mounted 2.56 m above the floor (floor sits at z=-0.812). Each carries an emissive
+         tube face, which Nyx does light the scene from — measured: with every analytic
+         light removed, the emissive room surfaces alone still render at mean 53. -->
+    <light
+      name="bay_front_l"
+      pos="-2.2 -1.25 1.75"
+      dir="0 0 -1"
+      directional="false"
+      cutoff="82"
+      exponent="2"
+      castshadow="true"
+      diffuse="0.026 0.027 0.028"
+      specular="0.12 0.12 0.13"
+    />
+    <light
+      name="bay_front_c"
+      pos="0.0 -1.25 1.75"
+      dir="0 0 -1"
+      directional="false"
+      cutoff="82"
+      exponent="2"
+      castshadow="true"
+      diffuse="0.026 0.027 0.028"
+      specular="0.12 0.12 0.13"
+    />
+    <light
+      name="bay_front_r"
+      pos="2.2 -1.25 1.75"
+      dir="0 0 -1"
+      directional="false"
+      cutoff="82"
+      exponent="2"
+      castshadow="true"
+      diffuse="0.026 0.027 0.028"
+      specular="0.12 0.12 0.13"
+    />
+    <light
+      name="bay_rear_l"
+      pos="-2.2 0.45 1.75"
+      dir="0 0 -1"
+      directional="false"
+      cutoff="82"
+      exponent="2"
+      castshadow="true"
+      diffuse="0.026 0.027 0.028"
+      specular="0.12 0.12 0.13"
+    />
+    <light
+      name="bay_rear_c"
+      pos="0.0 0.45 1.75"
+      dir="0 0 -1"
+      directional="false"
+      cutoff="82"
+      exponent="2"
+      castshadow="true"
+      diffuse="0.026 0.027 0.028"
+      specular="0.12 0.12 0.13"
+    />
+    <light
+      name="bay_rear_r"
+      pos="2.2 0.45 1.75"
+      dir="0 0 -1"
+      directional="false"
+      cutoff="82"
+      exponent="2"
+      castshadow="true"
+      diffuse="0.026 0.027 0.028"
+      specular="0.12 0.12 0.13"
+    />
+    <!-- Two-lamp troffers rather than one wide tube each. The lighting is unchanged — the
+         six spot lights above still do all the work — but a glossy tote reflects the
+         ceiling, and six broad rectangles reflected as six broad rectangles. Splitting each
+         fixture into a pair of narrow lamps breaks that reflection up without touching the
+         illumination. -->
+    <body name="light_fixtures" pos="0 0 0">
+      <geom
+        name="fixture_front_l_0"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="-2.2 -1.305 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_front_l_1"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="-2.2 -1.195 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_front_c_0"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="0.0 -1.305 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_front_c_1"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="0.0 -1.195 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_front_r_0"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="2.2 -1.305 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_front_r_1"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="2.2 -1.195 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_rear_l_0"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="-2.2 0.395 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_rear_l_1"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="-2.2 0.505 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_rear_c_0"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="0.0 0.395 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_rear_c_1"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="0.0 0.505 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_rear_r_0"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="2.2 0.395 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="fixture_rear_r_1"
+        type="box"
+        size="0.58 0.032 0.016"
+        pos="2.2 0.505 1.78"
+        material="fluorescent_tube"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+    </body>
+    <!-- T-bar grid on the ceiling underside. Visual only, and not a light source: it exists
+         so the ceiling reflects as a ceiling rather than as three blank slabs. 0.6 m runners
+         and 1.2 m cross tees, the usual suspended-grid module. -->
+    <body name="ceiling_grid" pos="0 0 0">
+      <geom
+        name="tbar_run_0"
+        type="box"
+        size="4.0 0.018 0.012"
+        pos="0 -2.8 2.186"
+        material="room_ceiling_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="tbar_run_1"
+        type="box"
+        size="4.0 0.018 0.012"
+        pos="0 -2.2 2.186"
+        material="room_ceiling_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="tbar_run_2"
+        type="box"
+        size="4.0 0.018 0.012"
+        pos="0 -1.6 2.186"
+        material="room_ceiling_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="tbar_run_3"
+        type="box"
+        size="4.0 0.018 0.012"
+        pos="0 -1.0 2.186"
+        material="room_ceiling_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="tbar_run_4"
+        type="box"
+        size="4.0 0.018 0.012"
+        pos="0 -0.4 2.186"
+        material="room_ceiling_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="tbar_run_5"
+        type="box"
+        size="4.0 0.018 0.012"
+        pos="0 0.2 2.186"
+        material="room_ceiling_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="tbar_run_6"
+        type="box"
+        size="4.0 0.018 0.012"
+        pos="0 0.8 2.186"
+        material="room_ceiling_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="tbar_run_7"
+        type="box"
+        size="4.0 0.018 0.012"
+        pos="0 1.4 2.186"
+        material="room_ceiling_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="tbar_tee_0"
+        type="box"
+        size="0.018 2.2 0.012"
+        pos="-3.6 -0.6 2.186"
+        material="room_ceiling_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="tbar_tee_1"
+        type="box"
+        size="0.018 2.2 0.012"
+        pos="-2.4 -0.6 2.186"
+        material="room_ceiling_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="tbar_tee_2"
+        type="box"
+        size="0.018 2.2 0.012"
+        pos="-1.2 -0.6 2.186"
+        material="room_ceiling_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="tbar_tee_3"
+        type="box"
+        size="0.018 2.2 0.012"
+        pos="0.0 -0.6 2.186"
+        material="room_ceiling_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="tbar_tee_4"
+        type="box"
+        size="0.018 2.2 0.012"
+        pos="1.2 -0.6 2.186"
+        material="room_ceiling_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="tbar_tee_5"
+        type="box"
+        size="0.018 2.2 0.012"
+        pos="2.4 -0.6 2.186"
+        material="room_ceiling_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+      <geom
+        name="tbar_tee_6"
+        type="box"
+        size="0.018 2.2 0.012"
+        pos="3.6 -0.6 2.186"
+        material="room_ceiling_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+      />
+    </body>
+    <body name="floor_body" pos="0 0 -0.8120632171630859">
+      <geom
+        name="floor"
+        pos="0 0 0"
+        size="0 0 0.05"
+        type="plane"
+        material="groundplane"
+        group="2"
+      />
+    </body>
+  </worldbody>
+
+  <actuator>
+    <!-- The arm joints carry armature="0.1", the UR5e's reflected motor inertia as in the
+         Menagerie model. Without it, a kp="5000" servo on the light wrist joints rings at the
+         3 ms timestep: wrist_3 oscillated about half a degree at its 28 Nm torque limit, shaking
+         the wrist force/torque reading by tens of newtons and loosening held products.
+         See design_docs/sim_2f85.md. -->
+    <position
+      joint="shoulder_pan_joint"
+      name="shoulder_pan_joint"
+      ctrlrange="-6.28319 6.28319"
+      kp="5000"
+      forcelimited="false"
+      dampratio="1"
+    />
+    <position
+      joint="shoulder_lift_joint"
+      name="shoulder_lift_joint"
+      ctrlrange="-6.28319 6.28319"
+      kp="5000"
+      forcelimited="false"
+      dampratio="1"
+    />
+    <position
+      joint="elbow_joint"
+      name="elbow_joint"
+      ctrlrange="-3.14159 3.14159"
+      kp="5000"
+      forcelimited="false"
+      dampratio="1"
+    />
+    <position
+      joint="wrist_1_joint"
+      name="wrist_1_joint"
+      ctrlrange="-6.28319 6.28319"
+      kp="5000"
+      forcelimited="false"
+      dampratio="1"
+    />
+    <position
+      joint="wrist_2_joint"
+      name="wrist_2_joint"
+      ctrlrange="-6.28319 6.28319"
+      kp="5000"
+      forcelimited="false"
+      dampratio="1"
+    />
+    <position
+      joint="wrist_3_joint"
+      name="wrist_3_joint"
+      ctrlrange="-6.28319 6.28319"
+      kp="5000"
+      forcelimited="false"
+      dampratio="1"
+    />
+    <!-- Robotiq 2F-85: last, so keyframe ctrl is the six arm joints then the gripper.
+         forcerange 20 squeezes a soup can with about 195 N per pad, inside the real 2F-85's
+         20 to 235 N grip force range; the menagerie model's 5 gave about 50 N. -->
+    <general
+      class="2f85"
+      name="robotiq_85_left_knuckle_joint"
+      tendon="split"
+      forcerange="-20 20"
+      ctrlrange="0 .8"
+      gainprm="100 0 0"
+      biasprm="0 -100 -25"
+    />
+  </actuator>
+  <worldbody>
+    <body name="base_link" gravcomp="1">
+      <body name="base_link_inertia" quat="0 0 0 1" gravcomp="1">
+        <inertial
+          pos="0 0 0"
+          quat="0.5 0.5 -0.5 0.5"
+          mass="4"
+          diaginertia="0.0072 0.00443333 0.00443333"
+        />
+        <geom
+          pos="0 0 0"
+          quat="0 0 0 1"
+          type="mesh"
+          contype="0"
+          conaffinity="0"
+          group="2"
+          density="0"
+          mesh="ur5e_base_0"
+          material="ur5e_black"
+          name="base_visual_black"
+        />
+        <geom
+          pos="0 0 0"
+          quat="0 0 0 1"
+          type="mesh"
+          contype="0"
+          conaffinity="0"
+          group="2"
+          density="0"
+          mesh="ur5e_base_1"
+          material="ur5e_jointgray"
+          name="base_visual_jointgray"
+        />
+        <geom
+          pos="0 0 0"
+          quat="0 0 0 1"
+          type="mesh"
+          mesh="base"
+          group="3"
+          name="base2"
+        />
+        <body name="shoulder_link" pos="0 0 0.1625" gravcomp="1">
+          <inertial
+            pos="0 -0.00193 -0.02561"
+            mass="3.761"
+            diaginertia="0.0102675 0.0102675 0.00666"
+          />
+          <joint
+            name="shoulder_pan_joint"
+            armature="0.1"
+            pos="0 0 0"
+            axis="0 0 1"
+            range="-6.28319 6.28319"
+            actuatorfrcrange="-150 150"
+          />
+          <geom
+            quat="0 0 0 1"
+            type="mesh"
+            contype="0"
+            conaffinity="0"
+            group="2"
+            density="0"
+            mesh="ur5e_shoulder_0"
+            material="ur5e_blue"
+            name="shoulder_visual_blue"
+          />
+          <geom
+            quat="0 0 0 1"
+            type="mesh"
+            contype="0"
+            conaffinity="0"
+            group="2"
+            density="0"
+            mesh="ur5e_shoulder_1"
+            material="ur5e_black"
+            name="shoulder_visual_black"
+          />
+          <geom
+            quat="0 0 0 1"
+            type="mesh"
+            contype="0"
+            conaffinity="0"
+            group="2"
+            density="0"
+            mesh="ur5e_shoulder_2"
+            material="ur5e_jointgray"
+            name="shoulder_visual_jointgray"
+          />
+          <geom
+            quat="0 0 0 1"
+            type="mesh"
+            mesh="shoulder"
+            group="3"
+            name="shoulder2"
+          />
+          <body name="upper_arm_link" quat="0.707107 0.707107 0 0" gravcomp="1">
+            <inertial
+              pos="-0.2125 0 0.11336"
+              mass="8.058"
+              diaginertia="0.133886 0.133886 0.0151074"
+            />
+            <joint
+              name="shoulder_lift_joint"
+              armature="0.1"
+              pos="0 0 0"
+              axis="0 0 1"
+              range="-6.28319 6.28319"
+              actuatorfrcrange="-150 150"
+            />
+            <geom
+              pos="0 0 0.138"
+              quat="0.5 0.5 -0.5 -0.5"
+              type="mesh"
+              contype="0"
+              conaffinity="0"
+              group="2"
+              density="0"
+              mesh="ur5e_upperarm_0"
+              material="ur5e_linkgray"
+              name="upperarm_visual_linkgray"
+            />
+            <geom
+              pos="0 0 0.138"
+              quat="0.5 0.5 -0.5 -0.5"
+              type="mesh"
+              contype="0"
+              conaffinity="0"
+              group="2"
+              density="0"
+              mesh="ur5e_upperarm_1"
+              material="ur5e_black"
+              name="upperarm_visual_black"
+            />
+            <geom
+              pos="0 0 0.138"
+              quat="0.5 0.5 -0.5 -0.5"
+              type="mesh"
+              contype="0"
+              conaffinity="0"
+              group="2"
+              density="0"
+              mesh="ur5e_upperarm_2"
+              material="ur5e_jointgray"
+              name="upperarm_visual_jointgray"
+            />
+            <geom
+              pos="0 0 0.138"
+              quat="0.5 0.5 -0.5 -0.5"
+              type="mesh"
+              contype="0"
+              conaffinity="0"
+              group="2"
+              density="0"
+              mesh="ur5e_upperarm_3"
+              material="ur5e_blue"
+              name="upperarm_visual_blue"
+            />
+            <geom
+              pos="0 0 0.138"
+              quat="0.5 0.5 -0.5 -0.5"
+              type="mesh"
+              mesh="upperarm"
+              group="3"
+              name="upperarm2"
+            />
+            <body name="forearm_link" pos="-0.425 0 0" gravcomp="1">
+              <inertial
+                pos="-0.2422 0 0.0265"
+                mass="2.846"
+                diaginertia="0.0312094 0.0312094 0.004095"
+              />
+              <joint
+                name="elbow_joint"
+                armature="0.1"
+                pos="0 0 0"
+                axis="0 0 1"
+                range="-3.14159 3.14159"
+                actuatorfrcrange="-150 150"
+              />
+              <geom
+                pos="0 0 0.007"
+                quat="0.5 0.5 -0.5 -0.5"
+                type="mesh"
+                contype="0"
+                conaffinity="0"
+                group="2"
+                density="0"
+                mesh="ur5e_forearm_0"
+                material="ur5e_blue"
+                name="forearm_visual_blue"
+              />
+              <geom
+                pos="0 0 0.007"
+                quat="0.5 0.5 -0.5 -0.5"
+                type="mesh"
+                contype="0"
+                conaffinity="0"
+                group="2"
+                density="0"
+                mesh="ur5e_forearm_1"
+                material="ur5e_linkgray"
+                name="forearm_visual_linkgray"
+              />
+              <geom
+                pos="0 0 0.007"
+                quat="0.5 0.5 -0.5 -0.5"
+                type="mesh"
+                contype="0"
+                conaffinity="0"
+                group="2"
+                density="0"
+                mesh="ur5e_forearm_2"
+                material="ur5e_black"
+                name="forearm_visual_black"
+              />
+              <geom
+                pos="0 0 0.007"
+                quat="0.5 0.5 -0.5 -0.5"
+                type="mesh"
+                contype="0"
+                conaffinity="0"
+                group="2"
+                density="0"
+                mesh="ur5e_forearm_3"
+                material="ur5e_jointgray"
+                name="forearm_visual_jointgray"
+              />
+              <geom
+                pos="0 0 0.007"
+                quat="0.5 0.5 -0.5 -0.5"
+                type="mesh"
+                mesh="forearm"
+                group="3"
+                name="forearm2"
+              />
+              <body name="wrist_1_link" pos="-0.3922 0 0.1333" gravcomp="1">
+                <inertial
+                  pos="0 -0.01634 -0.0018"
+                  mass="1.37"
+                  diaginertia="0.0025599 0.0025599 0.0021942"
+                />
+                <joint
+                  name="wrist_1_joint"
+                  armature="0.1"
+                  pos="0 0 0"
+                  axis="0 0 1"
+                  range="-6.28319 6.28319"
+                  actuatorfrcrange="-28 28"
+                />
+                <geom
+                  pos="0 0 -0.127"
+                  quat="0.707107 0.707107 0 0"
+                  type="mesh"
+                  contype="0"
+                  conaffinity="0"
+                  group="2"
+                  density="0"
+                  mesh="ur5e_wrist1_0"
+                  material="ur5e_black"
+                  name="wrist1_visual_black"
+                />
+                <geom
+                  pos="0 0 -0.127"
+                  quat="0.707107 0.707107 0 0"
+                  type="mesh"
+                  contype="0"
+                  conaffinity="0"
+                  group="2"
+                  density="0"
+                  mesh="ur5e_wrist1_1"
+                  material="ur5e_blue"
+                  name="wrist1_visual_blue"
+                />
+                <geom
+                  pos="0 0 -0.127"
+                  quat="0.707107 0.707107 0 0"
+                  type="mesh"
+                  contype="0"
+                  conaffinity="0"
+                  group="2"
+                  density="0"
+                  mesh="ur5e_wrist1_2"
+                  material="ur5e_jointgray"
+                  name="wrist1_visual_jointgray"
+                />
+                <geom
+                  pos="0 0 -0.127"
+                  quat="0.707107 0.707107 0 0"
+                  type="mesh"
+                  mesh="wrist1"
+                  group="3"
+                  name="wrist12"
+                />
+                <body
+                  name="wrist_2_link"
+                  pos="0 -0.0997 -2.04488e-11"
+                  quat="0.707107 0.707107 0 0"
+                  gravcomp="1"
+                >
+                  <inertial
+                    pos="0 0.01634 -0.0018"
+                    mass="1.3"
+                    diaginertia="0.0025599 0.0025599 0.0021942"
+                  />
+                  <joint
+                    name="wrist_2_joint"
+                    armature="0.1"
+                    pos="0 0 0"
+                    axis="0 0 1"
+                    range="-6.28319 6.28319"
+                    actuatorfrcrange="-28 28"
+                  />
+                  <geom
+                    pos="0 0 -0.0997"
+                    quat="1 0 0 0"
+                    type="mesh"
+                    contype="0"
+                    conaffinity="0"
+                    group="2"
+                    density="0"
+                    mesh="ur5e_wrist2_0"
+                    material="ur5e_black"
+                    name="wrist2_visual_black"
+                  />
+                  <geom
+                    pos="0 0 -0.0997"
+                    quat="1 0 0 0"
+                    type="mesh"
+                    contype="0"
+                    conaffinity="0"
+                    group="2"
+                    density="0"
+                    mesh="ur5e_wrist2_1"
+                    material="ur5e_blue"
+                    name="wrist2_visual_blue"
+                  />
+                  <geom
+                    pos="0 0 -0.0997"
+                    quat="1 0 0 0"
+                    type="mesh"
+                    contype="0"
+                    conaffinity="0"
+                    group="2"
+                    density="0"
+                    mesh="ur5e_wrist2_2"
+                    material="ur5e_jointgray"
+                    name="wrist2_visual_jointgray"
+                  />
+                  <geom
+                    pos="0 0 -0.0997"
+                    quat="1 0 0 0"
+                    type="mesh"
+                    mesh="wrist2"
+                    group="3"
+                    name="wrist22"
+                  />
+                  <body
+                    name="wrist_3_link"
+                    pos="0 0.0996 -2.04283e-11"
+                    quat="0.707107 -0.707107 0 0"
+                    gravcomp="1"
+                  >
+                    <inertial
+                      pos="0 0 -0.001159"
+                      quat="0.5 0.5 -0.5 0.5"
+                      mass="0.365"
+                      diaginertia="0.000132117 9.89041e-05 9.89041e-05"
+                    />
+                    <joint
+                      name="wrist_3_joint"
+                      armature="0.1"
+                      pos="0 0 0"
+                      axis="0 0 1"
+                      range="-6.28319 6.28319"
+                      actuatorfrcrange="-28 28"
+                    />
+                    <geom
+                      pos="0 0 -0.0989"
+                      quat="0.707107 0.707107 0 0"
+                      type="mesh"
+                      contype="0"
+                      conaffinity="0"
+                      group="2"
+                      density="0"
+                      mesh="ur5e_wrist3"
+                      material="ur5e_linkgray"
+                      name="wrist3_visual_linkgray"
+                    />
+                    <geom
+                      pos="0 0 -0.0989"
+                      quat="0.707107 0.707107 0 0"
+                      type="mesh"
+                      mesh="wrist3"
+                      group="3"
+                      name="wrist32"
+                    />
+                    <!--
+                      tcp_fts_sensor must sit on a body whose parent joint
+                      carries the EE load (wrist_3_joint) so MuJoCo's
+                      <force site>/<torque site> sensors have a constraint
+                      to measure. Putting it under an empty ft_frame body
+                      (no joint, no mass, no descendants) makes the sensor
+                      read zero. Identity orientation here aligns the
+                      site frame with tool0, matching frame_id: tool0
+                      and sensor_frame: tool0 in ros2_controllers.yaml.
+                      The URDF's ft_frame TF link still exists via
+                      ur_macro.xacro and remains published by
+                      robot_state_publisher.
+                    -->
+                    <site name="tcp_fts_sensor" size="0.01" pos="0 0 0" />
+                    <body name="flange" quat="0.5 -0.5 -0.5 -0.5" gravcomp="1">
+                      <body name="tool0" quat="0.5 0.5 0.5 0.5" gravcomp="1">
+                        <body name="realsense_camera_adapter_link" gravcomp="1">
+                          <geom
+                            type="mesh"
+                            contype="0"
+                            conaffinity="0"
+                            group="2"
+                            density="0"
+                            mesh="picknik_ur5_realsense_camera_adapter_rev2_collision"
+                            name="picknik_ur5_realsense_camera_adapter_rev2_collision"
+                          />
+                          <geom
+                            type="mesh"
+                            mesh="picknik_ur5_realsense_camera_adapter_rev2_collision"
+                            group="3"
+                            name="picknik_ur5_realsense_camera_adapter_rev2_collision2"
+                          />
+                          <body
+                            name="realsense_camera_adapter_tool0"
+                            pos="0 0 0.007"
+                            gravcomp="1"
+                          >
+                            <body name="ur_to_robotiq_link" gravcomp="1">
+                              <inertial
+                                pos="0 0 0"
+                                mass="0.01"
+                                diaginertia="4.4e-05 2.7e-05 2.7e-05"
+                              />
+                              <geom
+                                type="mesh"
+                                contype="0"
+                                conaffinity="0"
+                                group="2"
+                                density="0"
+                                mesh="ur_to_robotiq_adapter"
+                                name="ur_to_robotiq_adapter"
+                              />
+                              <geom
+                                type="mesh"
+                                mesh="ur_to_robotiq_adapter"
+                                group="3"
+                                name="ur_to_robotiq_adapter2"
+                              />
+                              <body
+                                name="gripper_mount_link"
+                                pos="0 0 0.011"
+                                gravcomp="1"
+                              >
+                                <!-- Robotiq 2F-85 body tree, from picknik_accessories robotiq2f85.xml. The root sits
+                                     on gripper_mount_link, which is the URDF robotiq_85_base_link frame. -->
+                                <body childclass="2f85" gravcomp="1">
+                                  <!-- Right-hand side 4-bar linkage -->
+                                  <body
+                                    name="robotiq_85_base_link"
+                                    gravcomp="1"
+                                  >
+                                    <!-- Same pose as the URDF grasp_link (0.134 m along +z, yawed pi). -->
+                                    <body
+                                      name="grasp_link"
+                                      pos="0 0 0.134"
+                                      quat="0 0 0 1"
+                                      gravcomp="1"
+                                    />
+                                    <site
+                                      name="pinch"
+                                      pos="0 0 0.145"
+                                      type="sphere"
+                                      group="5"
+                                      rgba="0.9 0.9 0.9 1"
+                                      size="0.005"
+                                    />
+                                    <!-- picknik_accessories lays the fingers along its base y axis; the URDF (lab_sim) lays them along
+                                     base x (right finger at -x). Rotate the whole model +90 deg about z so the bodies land where the
+                                     URDF puts the same-named links. -->
+                                    <frame quat="0.70710678 0 0 0.70710678">
+                                      <inertial
+                                        mass="0.777441"
+                                        pos="0 -2.70394e-05 0.0354675"
+                                        quat="1 -0.00152849 0 0"
+                                        diaginertia="0.000260285 0.000225381 0.000152708"
+                                      />
+                                      <geom
+                                        class="2f85_visual"
+                                        mesh="robotiq_85_base"
+                                        material="robotiq_85_black"
+                                      />
+                                      <geom
+                                        class="2f85_collision"
+                                        mesh="robotiq_85_base"
+                                      />
+
+                                      <!-- Right-hand side 4-bar linkage -->
+                                      <body
+                                        name="robotiq_85_right_knuckle_link"
+                                        gravcomp="1"
+                                        pos="0 0.0306011 0.054904"
+                                      >
+                                        <inertial
+                                          mass="0.00899563"
+                                          pos="2.96931e-12 0.0177547 0.00107314"
+                                          quat="0.681301 0.732003 0 0"
+                                          diaginertia="1.72352e-06 1.60906e-06 3.22006e-07"
+                                        />
+                                        <joint
+                                          name="robotiq_85_right_knuckle_joint"
+                                          class="knuckle_link"
+                                        />
+                                        <geom
+                                          class="2f85_visual"
+                                          mesh="robotiq_85_knuckle_link"
+                                          material="robotiq_85_gray"
+                                        />
+                                        <geom
+                                          class="2f85_collision"
+                                          mesh="robotiq_85_knuckle_link"
+                                        />
+                                        <body
+                                          name="robotiq_85_right_finger_link"
+                                          gravcomp="1"
+                                          pos="0 0.0315 -0.0041"
+                                        >
+                                          <inertial
+                                            mass="0.0140974"
+                                            pos="0 0.00301209 0.0232175"
+                                            quat="0.705636 -0.0455904 0.0455904 0.705636"
+                                            diaginertia="4.16206e-06 3.52216e-06 8.88131e-07"
+                                          />
+                                          <joint
+                                            name="robotiq_85_right_finger_joint"
+                                            class="finger_link"
+                                          />
+                                          <geom
+                                            class="2f85_visual"
+                                            mesh="robotiq_85_finger_link"
+                                            material="robotiq_85_black"
+                                          />
+                                          <geom
+                                            class="2f85_collision"
+                                            mesh="robotiq_85_finger_link"
+                                          />
+                                        </body>
+                                      </body>
+                                      <body
+                                        name="robotiq_85_right_inner_knuckle_link"
+                                        gravcomp="1"
+                                        pos="0 0.0132 0.0609"
+                                      >
+                                        <inertial
+                                          mass="0.0221642"
+                                          pos="-8.65005e-09 0.0181624 0.0212658"
+                                          quat="0.663403 -0.244737 0.244737 0.663403"
+                                          diaginertia="8.96853e-06 6.71733e-06 2.63931e-06"
+                                        />
+                                        <joint
+                                          name="robotiq_85_right_inner_knuckle_joint"
+                                          class="inner_knuckle_link"
+                                        />
+                                        <geom
+                                          class="2f85_visual"
+                                          mesh="robotiq_85_inner_knuckle_link"
+                                          material="robotiq_85_black"
+                                        />
+                                        <geom
+                                          class="2f85_collision"
+                                          mesh="robotiq_85_inner_knuckle_link"
+                                        />
+                                        <body
+                                          name="robotiq_85_right_finger_tip_link"
+                                          gravcomp="1"
+                                          pos="0 0.055 0.0375"
+                                        >
+                                          <inertial
+                                            mass="0.0125222"
+                                            pos="0 -0.011046 0.0124786"
+                                            quat="1 0.1664 0 0"
+                                            diaginertia="2.67415e-06 2.4559e-06 6.02031e-07"
+                                          />
+                                          <joint
+                                            name="robotiq_85_right_finger_tip_joint"
+                                            class="finger_tip_link"
+                                          />
+                                          <geom
+                                            class="2f85_visual"
+                                            mesh="robotiq_85_finger_tip_link"
+                                            material="robotiq_85_black"
+                                          />
+                                          <geom
+                                            class="2f85_collision"
+                                            mesh="robotiq_85_finger_tip_link"
+                                          />
+                                          <body
+                                            gravcomp="1"
+                                            name="right_pad"
+                                            pos="0 -0.0189 0.01352"
+                                          >
+                                            <geom
+                                              class="pad_box1"
+                                              name="right_pad1"
+                                            />
+                                            <geom
+                                              class="pad_box2"
+                                              name="right_pad2"
+                                            />
+                                            <inertial
+                                              mass="0.0035"
+                                              pos="0 -0.0025 0.0185"
+                                              quat="0.707107 0 0 0.707107"
+                                              diaginertia="4.73958e-07 3.64583e-07 1.23958e-07"
+                                            />
+                                            <geom
+                                              class="2f85_visual"
+                                              mesh="robotiq_85_pad"
+                                            />
+                                            <body
+                                              gravcomp="1"
+                                              name="right_silicone_pad"
+                                            >
+                                              <geom
+                                                class="2f85_visual"
+                                                mesh="robotiq_85_silicone_pad"
+                                                material="robotiq_85_black"
+                                              />
+                                            </body>
+                                          </body>
+                                        </body>
+                                      </body>
+                                      <!-- Left-hand side 4-bar linkage -->
+                                      <body
+                                        name="robotiq_85_left_knuckle_link"
+                                        gravcomp="1"
+                                        pos="0 -0.0306011 0.054904"
+                                        quat="0 0 0 1"
+                                      >
+                                        <inertial
+                                          mass="0.00899563"
+                                          pos="0 0.0177547 0.00107314"
+                                          quat="0.681301 0.732003 0 0"
+                                          diaginertia="1.72352e-06 1.60906e-06 3.22006e-07"
+                                        />
+                                        <joint
+                                          name="robotiq_85_left_knuckle_joint"
+                                          class="knuckle_link"
+                                        />
+                                        <geom
+                                          class="2f85_visual"
+                                          mesh="robotiq_85_knuckle_link"
+                                          material="robotiq_85_gray"
+                                        />
+                                        <geom
+                                          class="2f85_collision"
+                                          mesh="robotiq_85_knuckle_link"
+                                        />
+                                        <body
+                                          name="robotiq_85_left_finger_link"
+                                          gravcomp="1"
+                                          pos="0 0.0315 -0.0041"
+                                        >
+                                          <inertial
+                                            mass="0.0140974"
+                                            pos="0 0.00301209 0.0232175"
+                                            quat="0.705636 -0.0455904 0.0455904 0.705636"
+                                            diaginertia="4.16206e-06 3.52216e-06 8.88131e-07"
+                                          />
+                                          <joint
+                                            name="robotiq_85_left_finger_joint"
+                                            class="finger_link"
+                                          />
+                                          <geom
+                                            class="2f85_visual"
+                                            mesh="robotiq_85_finger_link"
+                                            material="robotiq_85_black"
+                                          />
+                                          <geom
+                                            class="2f85_collision"
+                                            mesh="robotiq_85_finger_link"
+                                          />
+                                        </body>
+                                      </body>
+                                      <body
+                                        name="robotiq_85_left_inner_knuckle_link"
+                                        gravcomp="1"
+                                        pos="0 -0.0132 0.0609"
+                                        quat="0 0 0 1"
+                                      >
+                                        <inertial
+                                          mass="0.0221642"
+                                          pos="-8.65005e-09 0.0181624 0.0212658"
+                                          quat="0.663403 -0.244737 0.244737 0.663403"
+                                          diaginertia="8.96853e-06 6.71733e-06 2.63931e-06"
+                                        />
+                                        <joint
+                                          name="robotiq_85_left_inner_knuckle_joint"
+                                          class="inner_knuckle_link"
+                                        />
+                                        <geom
+                                          class="2f85_visual"
+                                          mesh="robotiq_85_inner_knuckle_link"
+                                          material="robotiq_85_black"
+                                        />
+                                        <geom
+                                          class="2f85_collision"
+                                          mesh="robotiq_85_inner_knuckle_link"
+                                        />
+                                        <body
+                                          name="robotiq_85_left_finger_tip_link"
+                                          gravcomp="1"
+                                          pos="0 0.055 0.0375"
+                                        >
+                                          <inertial
+                                            mass="0.0125222"
+                                            pos="0 -0.011046 0.0124786"
+                                            quat="1 0.1664 0 0"
+                                            diaginertia="2.67415e-06 2.4559e-06 6.02031e-07"
+                                          />
+                                          <joint
+                                            name="robotiq_85_left_finger_tip_joint"
+                                            class="finger_tip_link"
+                                          />
+                                          <geom
+                                            class="2f85_visual"
+                                            mesh="robotiq_85_finger_tip_link"
+                                            material="robotiq_85_black"
+                                          />
+                                          <geom
+                                            class="2f85_collision"
+                                            mesh="robotiq_85_finger_tip_link"
+                                          />
+                                          <body
+                                            gravcomp="1"
+                                            name="left_pad"
+                                            pos="0 -0.0189 0.01352"
+                                          >
+                                            <geom
+                                              class="pad_box1"
+                                              name="left_pad1"
+                                            />
+                                            <geom
+                                              class="pad_box2"
+                                              name="left_pad2"
+                                            />
+                                            <inertial
+                                              mass="0.0035"
+                                              pos="0 -0.0025 0.0185"
+                                              quat="1 0 0 1"
+                                              diaginertia="4.73958e-07 3.64583e-07 1.23958e-07"
+                                            />
+                                            <geom
+                                              class="2f85_visual"
+                                              mesh="robotiq_85_pad"
+                                            />
+                                            <body
+                                              gravcomp="1"
+                                              name="left_silicone_pad"
+                                            >
+                                              <geom
+                                                class="2f85_visual"
+                                                mesh="robotiq_85_silicone_pad"
+                                                material="robotiq_85_black"
+                                              />
+                                            </body>
+                                          </body>
+                                        </body>
+                                      </body>
+                                    </frame>
+                                  </body>
+                                </body>
+                              </body>
+                            </body>
+                          </body>
+                          <body
+                            name="d415_mount_link"
+                            pos="0 -0.067 0.0171"
+                            quat="0.525483 0.473147 -0.473147 0.525483"
+                            gravcomp="1"
+                          >
+                            <!-- The wrist Orbbec Gemini 305 at the calibrated wrist_orbbec_mount, generated at build
+                                 time (scripts/generate_cell_mjcf.py). -->
+                            <include file="assets/wrist_orbbec.xml" />
+                          </body>
+                          <body
+                            name="l515_mount_link"
+                            pos="0 -0.0406 0.0173"
+                            quat="0.525483 0.473147 -0.473147 0.525483"
+                            gravcomp="1"
+                          />
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="base" quat="0 0 0 1" gravcomp="1" />
+    </body>
+  </worldbody>
+
+  <sensor>
+    <force site="tcp_fts_sensor" />
+    <torque site="tcp_fts_sensor" />
+  </sensor>
+</mujoco>

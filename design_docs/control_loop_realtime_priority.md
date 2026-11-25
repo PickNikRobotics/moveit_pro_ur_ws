@@ -209,11 +209,85 @@ priority was requested but permission was missing.
 - **`lock_memory`** — supported, but `ulimit -l` inside the drivers container is only
   **8 MB**, so `mlockall` would fail. `maj_flt` is 0 anyway, so page faults are not the
   problem here.
-- **`cpu_affinity`** — `realtime_tools::set_current_thread_affinity` is linked in but the
-  parameter is not reliably exposed by name in this build. The runbook also warns against
-  pre-emptively isolating CPUs on a 12-thread part. Revisit only with `cyclictest` numbers.
+- **`cpu_affinity` on the EPick leaf** — the Lab NUC is a 12-thread part with no isolated
+  cores, and the runbook warns against pre-emptively isolating CPUs on it. Revisit only with
+  `cyclictest` numbers. The 2F-85 leaf does set it; see the next section.
 - **Lowering `update_rate`** — capped upward at 500 Hz by RTDE, and detuning the loop is
   not a fix for a kernel misconfiguration.
+
+## `cpu_affinity`: the loop on the Thelio's isolated cores (2F-85 leaf)
+
+The 2F-85 cell's Thelio already boots a fully preemptible kernel (`PREEMPT_DYNAMIC` with
+`preempt=full` on its command line), and it reserves a block of physical cores with
+`isolcpus` / `nohz_full` / `rcu_nocbs`, steering device IRQs elsewhere with `irqaffinity`.
+Until 2026-11-24 nothing used those cores. The FIFO loop could run on any CPU, and it sat on
+the IRQ cores next to perception, MTC and the GPU. With the arm finishing an idle move, the
+loop stalled once for about 45 ms with no `Overrun might occur` breakdown (the thread was not
+scheduled; it was not doing slow work). The robot dropped the reverse interface, and the arm
+was left at `Safetymode: NORMAL` with the control program stopped. So the wrong-kernel cause
+above did not apply, and priority alone was not enough.
+
+`picknik_009_ur5e_2f85_hw_config`'s `ros2_controllers.yaml` sets `cpu_affinity` to the
+isolated physical cores (one hyperthread each, leaving the siblings idle). In 4.45.2 the
+parameter exists and is applied to the realtime threads only: after a drivers restart, the
+update loop and the UR driver's RT thread are on the listed cores, and the node's other
+threads stay on every CPU.
+
+Why per-process and not a `cpuset` on the drivers container: the container also runs the
+RealSense and Orbbec nodes, and the kernel does not load-balance across isolated cores, so
+their threads would pile onto whichever isolated core they started on and compete with the
+loop there.
+
+The leaf is shared with other hosts (the IQ10 runs it too). On a host without those CPU
+numbers, ros2_control logs `Unable to set the CPU affinity` and runs unpinned. On a host
+where they exist but are not isolated, it pins without the benefit. Change the list if this
+leaf moves to a box whose isolated cores are numbered differently.
+
+Verify per thread, since only the RT threads are pinned:
+
+```
+P=$(docker exec moveit_pro-drivers-1 pgrep -f ros2_control_node | head -1)
+docker exec moveit_pro-drivers-1 bash -c "for t in /proc/$P/task/*; do echo \$(awk '{print \$18}' \$t/stat) \$(grep Cpus_allowed_list \$t/status); done" | grep '^-'
+```
+
+Each line starting with a negative priority (FIFO) should list only the isolated cores.
+
+### Other processes can still pin themselves onto the isolated cores
+
+`isolcpus` only takes the cores out of the *default* affinity mask. A process that calls
+`sched_setaffinity` with explicit CPU numbers lands on them anyway, and nothing on the host
+stops it. The GraspScout trial server (`trial.py serve`, which `Order Fulfillment Demo (GPU)`
+calls on the Thelio) does exactly that. Its ONNX Runtime sessions are created without an
+explicit `intra_op_num_threads`, and ORT's default CPU thread pool then pins one worker to
+each logical CPU by number, ignoring the process's own mask. Each session therefore puts a
+worker on every isolated core, including the one the control loop is pinned to. Found
+2026-11-24, after a second 43 ms stall with the loop already pinned: the server had three
+pools pinned across all CPUs, three threads on the loop's core.
+
+A normal-priority thread should not be able to delay a FIFO-80 thread that long on a
+`preempt=full` kernel, so this is the leading suspect, not a proven cause. Both of that day's
+stalls happened while the server was running and the demo was calling it, and nothing else
+was found on those cores. The loop shares its core with those workers either way, so they are
+moved off regardless. Record here whether the drops stop.
+
+The workaround is to move every thread of the running server back to the housekeeping cores
+(`taskset -a -cp <housekeeping cores> <server pid>`). That is undone when the server
+restarts, and again if it creates new sessions later. The lasting fix belongs in the trial
+bundle, which is its owner's call: set `intra_op_num_threads` explicitly, which stops ORT
+from pinning. After starting the server, check it with:
+
+```
+P=$(pgrep -f '^[^ ]*python[^ ]* [^ ]*trial\.py serve'); for t in /proc/$P/task/*; do grep Cpus_allowed_list $t/status; done | sort | uniq -c
+```
+
+Every thread should list only the housekeeping cores. Any other process that sets its own
+affinity (other ORT, OpenMP `*_AFFINITY` or `GOMP_CPU_AFFINITY` users) can do the same, so when
+the loop stalls while pinned, first list what else is on its core:
+`ps -eLo tid,psr,cls,rtprio,comm | awk '$2==<loop core>'`.
+
+Still open: the Thelio's kernel log also shows `inode_switch_wbs_work_fn hogged CPU for
+>10000us` (cgroup writeback, which can block a thread sharing its core). Isolation should
+keep this off the loop's cores. If drops continue with the loop pinned, look there next.
 
 ## Recovering a latched fault without the pendant
 

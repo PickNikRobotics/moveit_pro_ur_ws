@@ -59,6 +59,22 @@ RUN usermod -aG dialout,video ${USERNAME}
 RUN groupadd realtime && \
     usermod -a -G realtime ${USERNAME}
 
+# The Nyx path tracer's Python runtime (gs_nyx and the CUDA torch its frame hand-off needs), for
+# picknik_009_ur5e_2f85_config_sim's camera colour. The image ships picknik_nyx_renderer but not
+# these. The step is the one the renderer's README gives, so its pins match the installed Pro;
+# re-check them against that README when MoveIt Pro is bumped. A no-op without the NVIDIA Vulkan
+# driver file (the non-GPU and aarch64 images). Its own layer above the rosdep step, so a source
+# change does not reinstall several GB of torch; the pip cache is a BuildKit cache mount, kept out
+# of the image and reused when the layer reruns. See design_docs/sim_2f85.md.
+# hadolint ignore=DL3042
+RUN --mount=type=cache,target=/root/.cache/pip \
+    if [ -f /etc/vulkan/icd.d/nvidia_icd.json ]; then \
+      pip install --break-system-packages --only-binary=:all: \
+        --index-url https://download.pytorch.org/whl/cu130 torch==2.10.0+cu130 && \
+      pip install --break-system-packages --only-binary=:all: gs_nyx==0.1.3 && \
+      pip check; \
+    fi
+
 # Install additional dependencies
 # You can also add any necessary apt-get install, pip install, etc. commands at this point.
 # NOTE: The /opt/overlay_ws folder contains MoveIt Pro binary packages and the source file.

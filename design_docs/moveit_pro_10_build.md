@@ -40,6 +40,8 @@ So give every checkout of this repo on a host its own directory basename (for ex
 
 The root `Dockerfile`'s base stage runs `rosdep install --from-paths src --ignore-src` against a bind-mount of the workspace source. Every `<depend>` in every `package.xml` under `src/` — including `moveit_studio_ur_pstop_manager`'s `ur_dashboard_msgs` and `ur_robot_driver` — is resolved and apt-installed while the image is being built, before `colcon` ever runs.
 
+The base stage also installs the Nyx path tracer's Python runtime (`gs_nyx` and a CUDA build of torch) for the 2F-85 sim's camera colour, as its own layer above the rosdep step so a source change does not reinstall it. It is a no-op on an image without the NVIDIA Vulkan driver file (the non-GPU and aarch64 images), adds several GB elsewhere, and its pins come from the installed renderer's README, so they move with a MoveIt Pro bump. See [`sim_2f85.md`](sim_2f85.md).
+
 That is a real behavioral difference from the Pro 9 dev container, where the image was generic and the workspace's dependencies had to be installed by hand into a fresh container (an `install_ros_dependencies.bash` step run by hand). On this path that failure mode does not exist: adding a new `<depend>` is picked up by the next `moveit_pro build`, and *only* by a build that rebuilds the image — `moveit_pro build user_workspace` skips the image stage and will not see it.
 
 ## Notes and gotchas

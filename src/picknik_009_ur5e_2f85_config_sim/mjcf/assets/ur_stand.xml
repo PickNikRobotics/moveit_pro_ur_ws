@@ -1,0 +1,70 @@
+<ur_stand_fragment>
+  <asset>
+    <!--
+      Painted-aluminum-extrusion pedestal: solid deep saturated blue with
+      polished-paint sheen. The earlier procedural-stripe attempt aliased
+      into chunky cartoonish bars on the STL (no authored UVs, so MuJoCo's
+      per-face axis projection produced uneven stripe widths across the
+      cart's frame tubes). Solid color reads cleaner. Authoring UVs on the
+      ur_stand mesh would unlock real T-slot fluting, but that's a separate
+      piece of work.
+    -->
+    <!-- Anodised aluminium. Plain scalars, because the T-slots are modelled in the visual
+           mesh now rather than painted on: keeping the slot map as well would lay a second
+           set of slots over the real ones.
+
+           metallic="1" because anodising is a dyed oxide over aluminium and keeps a metal's
+           reflectance; the colour rides in the albedo. Roughness 0.30 is the satin of
+           mill-finish extrusion rather than polished stock.
+
+           The real stand is near-black. Blue is the same deliberate departure the tote makes,
+           because an all-grey scene is duller. -->
+    <material
+      name="ur_stand_material"
+      rgba="0.13 0.34 0.65 1"
+      metallic="1"
+      roughness="0.30"
+      specular="0.6"
+      shininess="0.85"
+      reflectance="0.15"
+    />
+    <mesh
+      name="ur_stand_mesh"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur_stand.stl"
+    />
+    <!-- Box-unwrapped copy of ur_stand.stl; see the note in additions.xml. Visual
+         geom only, so the collision mesh is untouched.
+         Regenerate: nyx_mesh_uv ur_stand.stl —out-dir . —mode box —tile-m 0.5 -->
+    <!-- The frame, modelled rather than approximated: Vention's 45 mm profile with a T-slot
+         on each face, swept along two base rails, a cross rail and four raked column beams,
+         plus gussets, a mounting plate and castors. A slot is a silhouette and a
+         self-shadowing feature, so it has to be geometry; the 96-vertex box this replaces
+         could only ever wear a picture of one.
+         Regenerate: python3 generate_ur_stand_mesh.py -->
+    <mesh
+      name="ur_stand_visual_mesh"
+      file="package://picknik_009_ur5e_config_sim/mjcf/assets/ur_stand_visual.obj"
+    />
+  </asset>
+
+  <worldbody>
+    <body name="ur_stand" pos="0 0 0" gravcomp="1">
+      <geom
+        name="ur_stand_visual"
+        type="mesh"
+        mesh="ur_stand_visual_mesh"
+        material="ur_stand_material"
+        contype="0"
+        conaffinity="0"
+        group="2"
+        density="0"
+      />
+      <geom
+        name="ur_stand_collision"
+        type="mesh"
+        mesh="ur_stand_mesh"
+        group="3"
+      />
+    </body>
+  </worldbody>
+</ur_stand_fragment>

@@ -88,8 +88,18 @@ the color image before relying on pixel-to-3D projection.
   See the stall note below: the driver's `reboot_device` service is the only
   recovery found that works in place, as the workspace user, without root.
   Where the USB hub keeps resetting, `scripts/monitor_scene_camera.sh` takes
-  this job over with faster timing and stops this watchdog while it runs; see
+  this job over with faster timing and stops this watchdog while it runs, and
+  `scripts/monitor_wrist_orbbec.sh` does the same for the wrist camera alone; see
   [`scene_camera_recovery.md`](scene_camera_recovery.md).
+- **The 2F-85 wrist subtrees wait for frames for a long time.** `Get Wrist Image`
+  and `Get Wrist Point Cloud` in `picknik_009_ur5e_2f85_hw_config` set a frame
+  timeout long enough to cover a reboot. With the 5 s default, an outage while the
+  camera was being rebooted read as "nothing to pick from this view", and the
+  unshelve loop, trying the other views, would have ended the run as if the shelf
+  were empty. A run now pauses for an outage instead. The publisher timeout stays
+  short, because a crashed driver node does not come back without a drivers
+  restart. A camera that never recovers costs that wait at every view before the
+  run gives up.
 - **The `/camera` prefix is pushed in the launch file.** The upstream launch uses
   `camera_name` as both the node name and the namespace, so it cannot take
   `camera/wrist_orbbec`. A `push_ros_namespace` around the include adds it.

@@ -1,16 +1,24 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <root BTCPP_format="4" main_tree_to_execute="Get Wrist Image">
   <BehaviorTree ID="Get Wrist Image" _description="Reads the Orbbec Gemini 305 color image and camera info for the 2F-85 hardware config." _favorite="false">
+    <!--A long frame timeout: when the Orbbec drops off USB, the driver's watchdog (or
+        scripts/monitor_wrist_orbbec.sh) brings it back within tens of seconds, and the 5 s
+        default turned that outage into "nothing to pick from this view" until the
+        unshelve loop ran out of views and ended the run (2026-11-24). With frames flowing
+        it returns at once. The publisher timeout stays short: a crashed node does not come
+        back by itself.-->
     <Control ID="Sequence" name="TopLevelSequence">
       <Action
         ID="GetImage"
         topic_name="/camera/wrist_orbbec/color/image_raw"
         message_out="{image}"
+        message_timeout_sec="60.0"
       />
       <Action
         ID="GetCameraInfo"
         topic_name="/camera/wrist_orbbec/color/camera_info"
         message_out="{camera_info}"
+        message_timeout_sec="60.0"
       />
     </Control>
   </BehaviorTree>

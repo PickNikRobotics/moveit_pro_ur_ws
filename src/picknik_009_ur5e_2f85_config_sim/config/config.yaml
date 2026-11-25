@@ -1,0 +1,53 @@
+based_on_package: "picknik_009_ur5e_2f85_hw_config"
+
+# The UR5e 009 2F-85 cell in MuJoCo. Based on the 2F-85 hardware leaf, not on the EPick sim,
+# so it carries the 2F-85 SRDF, Objectives and gripper adapter and none of the suction ones
+# (a child cannot remove a parent's Objective library). Everything that talks to hardware is
+# overridden here. The sim publishes the hardware's camera topics, so the inherited Get Bin /
+# Get Wrist subtrees work unchanged. See design_docs/sim_2f85.md.
+
+hardware:
+  # Replaces the hardware leaf's drivers launch (the real cameras, the Orbbec mount transform).
+  # Starts the Nyx renderer instead, when MOVEIT_PRO_CAMERA_RENDERER asks for it.
+  additional_driver_launch_file:
+    package: "picknik_009_ur5e_2f85_config_sim"
+    path: "launch/sim_drivers.launch.py"
+  robot_description:
+    # Merged by key into the hardware leaf's list: only these change.
+    urdf_params:
+      - use_fake_hardware: "true"
+      - fake_hw_mode: "mujoco"
+      - mujoco_sim_package: "picknik_009_ur5e_2f85_config_sim"
+      - robot_ip: "0.0.0.0"
+      # The MJCF arm is the nominal UR5e; this arm's factory kinematics would not match it.
+      - use_calibrated_kinematics: "false"
+      # MuJoCo drives the knuckle; the inherited "false" would ask for robotiq_driver.
+      - gripper_use_fake_hardware: "true"
+      # Finger tips this many mm longer than stock: "0", "10", "20" or "30". Planning and
+      # MuJoCo both follow it; change it and restart the stack. Only for comparing finger
+      # lengths (Finger Length Pick Trial); see design_docs/robotiq_2f85_finger_extensions.md.
+      - robotiq_2f85_finger_extension_mm: "0"
+
+ros2_control:
+  config:
+    package: "picknik_009_ur5e_2f85_config_sim"
+    path: "config/control/ros2_controllers.yaml"
+  # No io_and_status_controller: the UR GPIO interfaces do not exist in MuJoCo.
+  controllers_active_at_startup:
+    - "force_torque_sensor_broadcaster"
+    - "robotiq_gripper_controller"
+    - "joint_state_broadcaster"
+  controllers_inactive_at_startup:
+    - "joint_trajectory_admittance_controller"
+    - "velocity_force_controller"
+    - "joint_velocity_controller"
+  controllers_not_managed: []
+  controller_shared_topics: []
+
+objectives:
+  objective_library_paths:
+    # Sim-only harnesses (Finger Length Pick Trial). z sorts after every inherited library; the
+    # names are new, so nothing here overrides one. See design_docs/objective_library_precedence.md.
+    z_2f85_sim_objectives:
+      package_name: "picknik_009_ur5e_2f85_config_sim"
+      relative_path: "objectives"

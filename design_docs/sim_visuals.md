@@ -10,8 +10,10 @@ The materials and lights were authored for the **Nyx path tracer**
 (`picknik_nyx_renderer`, in the Pro image), not for MuJoCo's rasterizer, and were
 ported from Nathan Brooks' `feat/nyx-sim-assets` branch of `shelf_stocking_ws`.
 MuJoCo 3.6 reads the same PBR material syntax, so the scene renders under both,
-but the two look different. Every camera topic in this config is rendered by
-MuJoCo today; Nyx is not wired in (see Notes and gotchas).
+but the two look different. Every camera topic in this EPick sim is rendered by
+MuJoCo; Nyx is not wired in here (see Notes and gotchas). The 2F-85 sim,
+`picknik_009_ur5e_2f85_config_sim`, reuses this room, these materials and these
+lights and does render its colour with Nyx; see [`sim_2f85.md`](sim_2f85.md).
 
 ## What is loaded at execution time
 
@@ -284,16 +286,14 @@ geometry.
   realtime, see `mujoco_sim_config.md`. The sim's `Get Wrist Image` / `Get
   Wrist Point Cloud` subscribe to the `/camera/wrist_mounted_camera/...` layout
   from `camera_naming.md`.
-- **Nyx is installed but not wired in.** The Pro image ships
-  `picknik_nyx_renderer`, but not its Python runtime (`gs_nyx` and a CUDA
-  torch), which the workspace `Dockerfile` would have to install. Nathan's
-  branch also wired one Nyx sidecar per camera into `agent_bridge.launch.xml`
-  through a `MOVEIT_PRO_CAMERA_RENDERER` switch and a `publish_camera_rgb`
-  hardware param. That param does not exist in this Pro version (the
-  equivalent is `color_enabled` in a camera's `<sensor>` block), so that commit
-  was not ported. The Nyx node publishes `<camera>/nyx/color` beside MuJoCo's
-  topics unless told otherwise, and our camera topics are absolute
-  (`/camera/<name>/...`), so wiring it in means choosing a remap as well.
+- **Nyx is not wired into this sim.** Nathan's branch wired one Nyx sidecar
+  per camera into `agent_bridge.launch.xml` through a `MOVEIT_PRO_CAMERA_RENDERER`
+  switch and a `publish_camera_rgb` hardware param. That param does not exist in
+  this Pro version (the equivalent is `color_enabled` in a camera's `<sensor>`
+  block), so that commit was not ported. The 2F-85 sim does the same job against
+  this Pro version, including loading the `package://` resolver that Python
+  MuJoCo lacks and this scene needs; copying its launch and xacro switch is how to
+  give this sim Nyx too (see [`sim_2f85.md`](sim_2f85.md)).
 - `reflectance` only renders on **planes** and **boxes**, per MuJoCo docs.
   Setting it on a mesh material is silently ignored. The floor and the
   furniture boxes get reflectance; the shelf-mesh visual does not.
@@ -373,8 +373,5 @@ geometry.
   small set of capsule/cylinder collision primitives that are much cheaper
   than the current convex-hull STLs. Worth doing once we have a clear
   contact-physics test plan.
-- **Nyx for the camera topics**: install `gs_nyx` from the workspace
-  `Dockerfile`, export the scene, and start one `nyx_camera.launch.py` per
-  camera, remapped onto the `/camera/<name>/color/...` topics with MuJoCo's
-  colour turned off through `color_enabled`. Depth and point clouds keep
-  coming from MuJoCo either way.
+- **Nyx for this sim's camera topics**, as the 2F-85 sim has it: its drivers
+  launch and the renderer switch in its `ur_mujoco_ros2_control.xacro`.

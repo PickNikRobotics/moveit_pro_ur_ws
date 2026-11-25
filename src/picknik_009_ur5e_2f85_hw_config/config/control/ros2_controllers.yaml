@@ -16,6 +16,15 @@ controller_manager:
     # needed. `lock_memory` is deliberately NOT set: memlock inside the container is only
     # 8 MB, so mlockall would fail. See design_docs/control_loop_realtime_priority.md.
     thread_priority: 80
+    # Pin the whole ros2_control_node process (update loop, executor, UR and Robotiq driver
+    # threads) to physical cores 8-11, the cores the Thelio isolates (isolcpus=8-11,20-23,
+    # irqaffinity elsewhere). Unpinned, the FIFO loop shared the IRQ cores with perception and
+    # the GPU and stalled 45 ms there with the arm idle. Per-process, not a drivers-container
+    # cpuset, because the camera nodes in that container would pile onto one isolated core
+    # (isolated cores are not load-balanced). On a host without CPUs 8-11 this only logs
+    # "Unable to set the CPU affinity" and runs unpinned; on one where they exist but are not
+    # isolated it pins without the benefit. See design_docs/control_loop_realtime_priority.md.
+    cpu_affinity: [8, 9, 10, 11]
     joint_state_broadcaster:
       type: joint_state_broadcaster/JointStateBroadcaster
     io_and_status_controller:

@@ -14,12 +14,14 @@ flowchart TB
   vac["picknik_009_ur5e_vacuum_config (x4_vacuum)<br/>EPick hardware"]
   f2["picknik_009_ur5e_2f85_hw_config (x4_2f85)<br/>2F-85 hardware"]
   pol["picknik_009_ur5e_2f85_policy_config<br/>ExecutePolicy joint limits"]
+  f2sim["picknik_009_ur5e_2f85_config_sim<br/>2F-85 MuJoCo sim, Nyx colour"]
   epick["src/shelf_stocking adapters/epick (w_..._epick)<br/>EPick switching subtrees + suction Objectives"]
   f2a["src/shelf_stocking adapters/robotiq_2f85 (y_)<br/>2F switching subtrees + wrappers"]
   base --> sim
   base --> hw
   hw --> vac
   hw --> f2 --> pol
+  f2 --> f2sim
   sim -- loads --> epick
   vac -- loads --> epick
   f2 -- loads --> f2a
@@ -50,7 +52,7 @@ The shared shelf-stocking Objectives come from the `src/shelf_stocking` submodul
 
 **Why the SRDF and controllers are copies.** `config.yaml` inheritance replaces whole file references, so the 2F-85 cannot drop the EPick entries from the base SRDF and controllers file. The copies carry a header naming their source; the arm sections must be kept in step with it by hand. The vacuum config's controllers are the hardware file that used to sit in the hardware base.
 
-An end-effector variant of the sim would be a sibling leaf of `picknik_009_ur5e_config_sim`, but there is no MuJoCo model of the 2F-85 in this scene yet.
+**The 2F-85 sim is a leaf of the 2F-85 hardware config, not a sibling of the EPick sim.** [`picknik_009_ur5e_2f85_config_sim`](../src/picknik_009_ur5e_2f85_config_sim/config/config.yaml) inherits the 2F-85 SRDF, Objectives and adapter and overrides the hardware with MuJoCo, the same reasoning in reverse: based on the EPick sim, it would list the suction Objectives. Its scene, the Menagerie 2F-85 model and the Nyx renderer are in [`sim_2f85.md`](sim_2f85.md). The shared description picks its MuJoCo `ros2_control` block with the `mujoco_sim_package` xacro arg.
 
 ## Notes and gotchas
 
@@ -59,6 +61,7 @@ An end-effector variant of the sim would be a sibling leaf of `picknik_009_ur5e_
 - **Policy rollouts run under a leaf of the 2F-85 leaf.** `picknik_009_ur5e_2f85_policy_config` is the 2F-85 config with the arm acceleration limits raised for `ExecutePolicy`; see [`policy_session_config.md`](policy_session_config.md).
 - **The 2F-85 runs on the real `robotiq_driver`.** The `ros2_robotiq_gripper` submodule tracks upstream `main`, which builds on Jazzy (see [`moveit_pro_10_build.md`](moveit_pro_10_build.md)). Setting `gripper_use_fake_hardware` to true in the leaf's `config.yaml` still puts the fingers on `mock_components` with the arm real, which is the way to run the Objectives with no gripper on the wrist.
 - **The 2F-85's finger speed and grip force are stack-start settings, not per-command.** They are the `robotiq_2f85_speed_multiplier` and `robotiq_2f85_force_multiplier` xacro args, set in the leaf's `config.yaml` and read once by `robotiq_driver`; the gripper action only carries a position, and the driver's `set_gripper_max_velocity` / `set_gripper_max_effort` command interfaces are claimed by no controller, so nothing in a BT can change them. The speed applies to opening as well as closing. It is slowed from the driver's full speed because the pads struck the round mustard bottle and pushed it back out of the fingers before the grip built up; the 2F-85's tips also swing forward as the fingers close, so a fast close drags a round product toward the back of the shelf. A change needs a stack restart.
+- **The 2F-85's finger tips can be modelled longer, for the sim only.** The `robotiq_2f85_finger_extension_mm` xacro arg (`0` everywhere but where the 2F-85 sim sets it) swaps in stretched finger-tip meshes from a vendored copy of the Robotiq macro and moves `grasp_link` out with the pads. At `0` the upstream macro is used and the description is unchanged. See [`robotiq_2f85_finger_extensions.md`](robotiq_2f85_finger_extensions.md).
 - **The 2F-85 talks over the Robotiq USB-RS485 bridge, not the UR tool port.** Its serial device is the `robotiq_2f85_com_port` xacro arg, set in the leaf's `config.yaml` to the same FTDI bridge the EPick used (`epick_usb_port`). The robot xacro used to hand it `tool_device_name`, the `ur_robot_driver` tool-communication pseudo-terminal, which nothing on this cell is wired to. If the gripper is ever moved onto the wrist's tool connector, point the arg at `tool_device_name` and set the tool I/O on the teach pendant to RS485 for user control.
 - **The 2F-85's serial port is named by the bridge's serial number, not `ttyUSBn`.** The kernel gives a replugged FTDI bridge the next free `ttyUSBn`, and a running drivers container keeps the old one open. So a bridge bumped while the stack is up comes back as `ttyUSB1`. With a `ttyUSB0` path, the next start then aborts `ros2_control_node` with `Cannot configure the Robotiq gripper: IO Exception (2): No such file or directory`. The leaf's `config.yaml` therefore uses the udev `/dev/serial/by-id/` link instead. That link exists only on the host: the privileged drivers container copies device nodes but not udev's symlinks. The workspace [`docker-compose.yaml`](../docker-compose.yaml) bind-mounts `/dev/serial` into `drivers` for this. The link includes the bridge's serial number, so swapping the bridge means editing `config.yaml`; `ls /dev/serial/by-id/` on the host gives the new name. The device node is still a start-time copy, so a bridge that re-enumerates while the stack is running needs a drivers restart either way. The EPick configs still use the xacro default for `epick_usb_port`, a `ttyUSBn` path, and can hit the same renumbering.
 - **`robotiq_description` on `main` renamed the macro's `sim_ignition` param to `sim_gazebo`.** Passing the old name is a hard xacro error (`Invalid parameter`), not a silent no-op, so a submodule bump that touches the macro args fails at stack start, not in the build.

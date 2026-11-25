@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<root
+  BTCPP_format="4"
+  main_tree_to_execute="Finger Length Pick Trial (2F-85 Sim)"
+>
+  <BehaviorTree
+    ID="Finger Length Pick Trial (2F-85 Sim)"
+    _description="One unattended pick trial for comparing 2F-85 finger lengths in the sim: reset MuJoCo to a product layout (default or gap_&lt;N&gt;mm, optionally with a column's front units parked so the pick is the second or third of that column), then Prepare Unshelve, Plan Shelf Pick and Execute Shelf Pick as in Unshelve Object (2F-85) but with no operator pauses and stopping at the grasp: no carry, no bag. It then lets go, backs straight out and returns to the start view. Success means the pick planned, went in and closed. The finger length is the robotiq_2f85_finger_extension_mm urdf_param, set at stack start; scripts/finger_length_sweep.py runs this over layouts and products."
+    _favorite="false"
+  >
+    <Control ID="Sequence" name="FingerLengthPickTrial">
+      <!--Puts the products, the arm (at the keyframe's start pose) and the open gripper where
+          the layout says, so every trial starts from the same scene. As MoveIt Pro's own Reset
+          MuJoCo Sim, the command controllers are off during the reset, so they take the reset
+          pose as their hold position instead of driving the arm back to where it was.-->
+      <Control ID="Sequence" name="ResetToLayout">
+        <Action
+          ID="ListControllers"
+          type="command"
+          state="active"
+          controller_list="{command_controllers}"
+          service_name="/controller_manager/list_controllers"
+        />
+        <Action
+          ID="SwitchController"
+          deactivate_controllers="{command_controllers}"
+        />
+        <Action
+          ID="ResetMujocoKeyframe"
+          wait_for_server_available_timeout="3.000000"
+          response_timeout="10.000000"
+          keyframe_name="{keyframe}"
+        />
+        <Action ID="ClearSnapshot" />
+        <Action
+          ID="SwitchController"
+          controller_list_action_name="/controller_manager/list_controllers"
+          activate_controllers="{command_controllers}"
+        />
+      </Control>
+      <SubTree
+        ID="Prepare Unshelve"
+        _collapsed="true"
+        start_waypoint="{start_waypoint}"
+        top_shelf_pose="{top_shelf_pose}"
+        bottom_shelf_pose="{bottom_shelf_pose}"
+        bin_calibrated_pose="{bin_calibrated_pose}"
+      />
+      <!--No pause on a plan failure: a sweep records it as a failed trial.-->
+      <SubTree
+        ID="Plan Shelf Pick"
+        _collapsed="true"
+        detector="{detector}"
+        pick_point="{pick_point}"
+        top_shelf_pose="{top_shelf_pose}"
+        bottom_shelf_pose="{bottom_shelf_pose}"
+        use_shopping_list="false"
+        target_product="{target_product}"
+        product_name="{product_name}"
+        candidate_index="{candidate_index}"
+        detected_points="{detected_points}"
+        masks2d="{masks2d}"
+        approach_solution="{approach_solution}"
+        planned_grasp_pose="{planned_grasp_pose}"
+        grasp_mode="{grasp_mode}"
+        product_box_pose="{product_box_pose}"
+        product_box_dimensions="{product_box_dimensions}"
+        pause_on_plan_failure="false"
+      />
+      <Action
+        ID="Script"
+        name="BagContentsUnknown"
+        code="have_bag_contents := false; bag_slot := 0.0"
+      />
+      <!--The grasp check by weight needs the UR's /io_and_status_controller/zero_ftsensor,
+          which the sim does not have. A failed re-alignment at the pre-grasp goes in as
+          planned instead of stopping at a breakpoint, so the trial cannot wait for an
+          operator. stop_after_grasp ends at the close, the product held.-->
+      <SubTree
+        ID="Execute Shelf Pick"
+        _collapsed="true"
+        product_name="{product_name}"
+        candidate_index="{candidate_index}"
+        detected_points="{detected_points}"
+        masks2d="{masks2d}"
+        approach_solution="{approach_solution}"
+        planned_grasp_pose="{planned_grasp_pose}"
+        grasp_mode="{grasp_mode}"
+        product_box_pose="{product_box_pose}"
+        product_box_dimensions="{product_box_dimensions}"
+        bin_calibrated_pose="{bin_calibrated_pose}"
+        review_approach="false"
+        pause_before_straight_in="false"
+        check_grasp_by_weight="false"
+        abort_if_not_aligned="false"
+        stop_after_grasp="true"
+        have_bag_contents="{have_bag_contents}"
+        bag_slot="{bag_slot}"
+      />
+      <!--Let go where it was grasped and back straight out the way the straight move came
+          in. Unchecked against the scene: the path is the reverse of the one just executed,
+          and the finger tips were allowed against the neighbours' boxes on the way in.-->
+      <Control ID="Sequence" name="ReleaseAndBackOut">
+        <SubTree ID="Release Product" _collapsed="true" />
+        <Action
+          ID="DetachCollisionObject"
+          name="DetachReleasedProduct"
+          object_name="{product_name}"
+          parent_link="grasp_link"
+          remove_from_world="true"
+        />
+        <Action
+          ID="InitializeMTCTask"
+          enable_introspection="false"
+          task="{back_out_task}"
+          timeout="-1.000000"
+          task_id="finger_length_trial_back_out"
+        />
+        <Action ID="SetupMTCCurrentState" task="{back_out_task}" />
+        <Action
+          ID="SetupMTCMoveAlongFrameAxis"
+          name="BackOutAlongApproach"
+          task="{back_out_task}"
+          planning_group_name="manipulator"
+          hand_frame="grasp_link"
+          axis_frame="grasp_link"
+          axis_x="0.0"
+          axis_y="0.0"
+          axis_z="-1.0"
+          min_distance="{back_out_distance}"
+          max_distance="{back_out_distance}"
+          velocity_scale="0.1"
+          acceleration_scale="0.1"
+          ignore_environment_collisions="true"
+        />
+        <Action
+          ID="PlanMTCTask"
+          task="{back_out_task}"
+          solution="{back_out_solution}"
+          max_solutions="0"
+        />
+        <Action
+          ID="ExecuteMTCSolution"
+          name="ExecuteBackOut"
+          solution="{back_out_solution}"
+          goal_duration_tolerance="-1.000000"
+          apply_start_scene="false"
+          apply_planning_scene_service="/apply_planning_scene"
+          controller_action_name="/joint_trajectory_admittance_controller/follow_joint_trajectory"
+          execution_pipeline="jtac"
+        />
+      </Control>
+      <Control
+        ID="Parallel"
+        name="ReturnWhileRemovingKeepouts"
+        success_count="2"
+        failure_count="1"
+      >
+        <SubTree
+          ID="Move to Waypoint"
+          name="ReturnToStart"
+          _collapsed="true"
+          waypoint_name="{start_waypoint}"
+          execution_pipeline="jtac"
+          controller_action_server="/joint_trajectory_admittance_controller/follow_joint_trajectory"
+          controller_names="joint_trajectory_admittance_controller"
+          acceleration_scale_factor="{acceleration_scale}"
+          joint_group_name="manipulator"
+          link_padding="0.01"
+          seed="0"
+          velocity_scale_factor="{velocity_scale}"
+          orientation_constraint="[]"
+        />
+        <SubTree
+          ID="Remove Shelf Keepouts"
+          name="RemoveKeepoutsWhileReturning"
+          _collapsed="true"
+          masks2d="{masks2d}"
+          neighbour_keepouts="false"
+        />
+      </Control>
+    </Control>
+  </BehaviorTree>
+  <TreeNodesModel>
+    <SubTree ID="Finger Length Pick Trial (2F-85 Sim)">
+      <input_port name="keyframe" default="default" type="std::string">
+        MuJoCo keyframe with the product layout: default or gap_&lt;N&gt;mm
+        (generate_cell_mjcf.py SPACING_GAPS_MM), optionally followed by
+        _&lt;product&gt;_row2 or _row3, with that column's front units parked so
+        the target is the second or third of its column.
+      </input_port>
+      <input_port name="target_product" default="soup" type="std::string">
+        Catalog short name of the product to pick. soup and pudding stand
+        between two neighbouring columns on the middle rack.
+      </input_port>
+      <input_port name="detector" default="gemini" type="std::string">
+        Plan Shelf Pick's 2D point detector: gemini, or graspscout.
+      </input_port>
+      <input_port
+        name="start_waypoint"
+        default="Middle Shelf Start"
+        type="std::string"
+      >
+        Where each trial starts, perceives from and ends. Middle Shelf Start is the
+        view the 2F-85 middle-rack collection uses; unShelve Start is not in this
+        config's waypoints.
+      </input_port>
+      <input_port name="back_out_distance" default="0.15" type="double">
+        How far the open gripper backs straight out after letting go, along the
+        approach. Plan Shelf Pick's default approach_distance, so it ends at the
+        pre-grasp.
+      </input_port>
+      <input_port name="velocity_scale" default="0.5" type="double">
+        Free-space move velocity scale.
+      </input_port>
+      <input_port name="acceleration_scale" default="0.2" type="double">
+        Free-space move acceleration scale.
+      </input_port>
+      <MetadataFields>
+        <Metadata subcategory="5. Subsystem Harnesses" />
+        <Metadata runnable="true" />
+      </MetadataFields>
+    </SubTree>
+  </TreeNodesModel>
+</root>

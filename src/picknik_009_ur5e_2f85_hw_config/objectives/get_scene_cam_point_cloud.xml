@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<root BTCPP_format="4" main_tree_to_execute="Get Scene Cam Point Cloud">
+  <BehaviorTree
+    ID="Get Scene Cam Point Cloud"
+    _description="Captures one scene D415 point cloud and shows it in the MoveIt Pro 3D Visualizer, replacing the previous snapshot. For judging whether the fixed scene camera's cloud of the shelf is good enough to perceive from while the arm is away. The cloud is placed with the scene_camera transform the stack published at startup; restart after Apply Scene Camera Calibration."
+    _favorite="true"
+  >
+    <Control ID="Sequence" name="TopLevelSequence">
+      <!--Through the switching subtree, so the topic stays in one place.-->
+      <SubTree
+        ID="Get Bin Point Cloud"
+        _collapsed="true"
+        point_cloud="{point_cloud}"
+      />
+      <Action ID="ClearSnapshot" name="ClearPreviousCloud" />
+      <Action
+        ID="SendPointCloudToUI"
+        name="ShowSceneCloud"
+        point_cloud="{point_cloud}"
+        pcd_topic="/pcd_pointcloud_captures"
+        use_latest_transform="false"
+      />
+    </Control>
+  </BehaviorTree>
+  <TreeNodesModel>
+    <SubTree ID="Get Scene Cam Point Cloud">
+      <MetadataFields>
+        <Metadata runnable="true" />
+        <Metadata subcategory="7. Utilities" />
+      </MetadataFields>
+      <inout_port
+        name="point_cloud"
+        default="{point_cloud}"
+        type="sensor_msgs::msg::PointCloud2"
+      />
+    </SubTree>
+  </TreeNodesModel>
+</root>

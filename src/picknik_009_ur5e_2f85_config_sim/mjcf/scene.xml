@@ -1,0 +1,14 @@
+<mujoco model="picknik_009_ur5e_2f85_config_sim_scene">
+  <!-- The UR5e 009 2F-85 cell. The robot (arm, 2F-85, wrist Orbbec) and the room are static files;
+       the cell itself, the wrist camera mount and the keyframe are generated from the
+       calibration at build time (scripts/generate_cell_mjcf.py). Textures and product meshes
+       are the EPick sim's, loaded by package://. See design_docs/sim_2f85.md. -->
+  <include file="assets/robot_description.xml" />
+  <include file="assets/ur_stand.xml" />
+  <include file="assets/room.xml" />
+  <include file="assets/product_assets.xml" />
+  <worldbody>
+    <include file="assets/cell_scene.xml" />
+  </worldbody>
+  <include file="keyframes.xml" />
+</mujoco>

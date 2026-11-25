@@ -5,10 +5,12 @@
     _description="Captures one color-registered Orbbec Gemini 305 cloud for the 2F-85 hardware config and shows it in the MoveIt Pro 3D Visualizer, replacing the previous snapshot. The cloud is placed with the wrist_orbbec transform at its own stamp, so it reflects the wrist_orbbec_mount the stack published at startup; restart after Apply Wrist Orbbec Calibration."
     _favorite="true"
   >
+    <!--A long frame timeout, as in Get Wrist Image: a wrist camera outage waits for the
+        camera instead of failing the view.-->
     <Control ID="Sequence" name="TopLevelSequence">
       <Action
         ID="GetPointCloud"
-        message_timeout_sec="5.000000"
+        message_timeout_sec="60.0"
         message_out="{point_cloud}"
         publisher_timeout_sec="5.000000"
         topic_name="/camera/wrist_orbbec/depth_registered/points"

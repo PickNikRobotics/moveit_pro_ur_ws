@@ -34,3 +34,8 @@ computer_setup/
 design_docs/rtpc_time_sync.md
 CLAUDE.md
 **/CLAUDE.md
+# Nyx scene exports (launch/sim_drivers.launch.py of picknik_009_ur5e_2f85_config_sim writes them
+# here). Regenerated from the installed MJCF whenever it changes, so build output, not source.
+.nyx_scenes/
+# CSVs appended by src/picknik_009_ur5e_2f85_config_sim/scripts/finger_length_sweep.py.
+finger_length_trials/

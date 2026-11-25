@@ -26,6 +26,8 @@ Two watchdogs rebooting one camera lengthen every outage (the second reboot land
 
 The two cameras are watched by separate loops, so a long scene camera recovery does not delay a wrist reboot.
 
+[`scripts/monitor_wrist_orbbec.sh`](../scripts/monitor_wrist_orbbec.sh) runs the wrist loop alone (`WRIST_ONLY=1`), for a host whose scene D415 does not drop and should not have its device nodes rewritten or its node relaunched (the Thelio). It installs the in-container helper itself, which the scene loop otherwise does. It was added after the wrist Orbbec dropped off USB on the Thelio mid-run and the built-in watchdog's growing wait left it dark for most of a minute. That outage alone did not end the run; the 5 s frame timeout in the 2F-85 wrist subtrees did, and those now wait long enough for a reboot (see [`orbbec_wrist_camera.md`](orbbec_wrist_camera.md)).
+
 ## Notes and gotchas
 
 - **A stack restart is a new container, not a stopped one.** `moveit_pro run` can replace the drivers container fast enough that a "is it running?" poll never sees it down, and the replacement has none of the script's `/tmp` helpers or frame watchers. So each loop pins the container instance (ID and start time) it set up, and starts over as soon as that changes. The start-up grace is likewise counted from the container's start, not the script's, so a script restarted beside an old stack does not sit out a grace period it does not need.

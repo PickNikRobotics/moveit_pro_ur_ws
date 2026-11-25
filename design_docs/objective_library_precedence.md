@@ -11,6 +11,7 @@ When two Objective libraries loaded by one config ship a file with the same name
 | `picknik_009_ur5e_hw_config` (gripper-neutral) | `x3_hw_objectives` |
 | `picknik_009_ur5e_vacuum_config` | `w_shelf_stocking_epick`, `x4_vacuum_objectives` |
 | `picknik_009_ur5e_2f85_hw_config` | `x4_2f85_objectives`, `y_shelf_stocking_robotiq_2f85` (the submodule's `adapters/robotiq_2f85/`) |
+| `picknik_009_ur5e_2f85_config_sim` | `z_2f85_sim_objectives`, for sim-only harnesses whose names are new (`Finger Length Pick Trial (2F-85 Sim)`, see [`robotiq_2f85_finger_extensions.md`](robotiq_2f85_finger_extensions.md)). Otherwise it runs the 2F-85 hardware leaf's libraries, because the sim publishes the hardware's topics (see [`sim_2f85.md`](sim_2f85.md)). Its `z_` sorts after everything, so a file added there with an existing name would override the hardware's |
 
 The resulting order is MoveIt Pro < shelf-stocking submodule (`w_`) < robot configs (`x1` … `x4`) < 2F-85 adapter (`y_`). The robot configs override a submodule file of the same name, and the submodule's files still win over a MoveIt Pro core file of the same name. The chain itself is described in [`end_effector_variants.md`](end_effector_variants.md); the gripper adapter contract is the submodule's [`robot_and_gripper_interface.md`](../src/shelf_stocking/design_docs/robot_and_gripper_interface.md).
 

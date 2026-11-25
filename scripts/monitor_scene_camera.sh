@@ -24,6 +24,9 @@
 # that passes LOG_MAX_BYTES (default 50 MB) the node is stopped, so a node stuck on a dropped
 # camera cannot fill the disk even after this script has exited.
 #
+# WRIST_ONLY=1 (what scripts/monitor_wrist_orbbec.sh sets) watches only the wrist Orbbec and
+# leaves the scene camera alone, for a host whose scene D415 does not drop.
+#
 # Env: CONTAINER, POLL_S, STALL_S, SETTLE_S, FRAME_WAIT_S, LOG_MAX_BYTES, CALIBRATION_MODE=1 (the
 # calibration colour profile), SCENE_CAMERA_SERIAL (default: the launch file's default),
 # WS (workspace with cameras.launch.xml; default: this script's workspace).
@@ -60,6 +63,7 @@ FRAME_FILE_CONTAINER="/home/$USER_NAME/.ros/log/${CAMERA}_last_frame"
 WRIST_STALL_S="${WRIST_STALL_S:-5}"
 WRIST_RETRY_S="${WRIST_RETRY_S:-15}"
 WRIST_STARTUP_GRACE_S="${WRIST_STARTUP_GRACE_S:-30}"
+WRIST_ONLY="${WRIST_ONLY:-0}"
 ORBBEC_ID=2bc5:0840
 WRIST_FILE_HOST="$HOME/.ros/log_moveit_pro/wrist_orbbec_last_frame"
 WRIST_FILE_CONTAINER="/home/$USER_NAME/.ros/log/wrist_orbbec_last_frame"
@@ -257,7 +261,12 @@ wrist_loop() {
     while true; do
         until container_running; do sleep 2; done
         CUR_INSTANCE=$(container_instance)
-        until docker exec "$CONTAINER" grep -q "call)" "$HELPER" 2>/dev/null; do sleep 1; done
+        # The scene loop installs the in-container helper; alone, this loop does.
+        if [ "$WRIST_ONLY" = 1 ]; then
+            install_helpers
+        else
+            until docker exec "$CONTAINER" grep -q "call)" "$HELPER" 2>/dev/null; do sleep 1; done
+        fi
         cfg=$(wrist_config)
         topic=${cfg%% *} svc=${cfg##* }
         [ -n "$cfg" ] || topic=/camera/wrist_orbbec/color/camera_info svc=/camera/wrist_orbbec/reboot_device
@@ -406,6 +415,11 @@ recover() {
     done
     return 1
 }
+
+if [ "$WRIST_ONLY" = 1 ]; then
+    wrist_loop
+    exit 0
+fi
 
 if ! read_launch_args >/dev/null; then
     echo "Cannot read the $CAMERA include from $CAMERAS_LAUNCH." >&2

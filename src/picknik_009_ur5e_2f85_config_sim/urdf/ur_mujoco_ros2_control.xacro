@@ -1,0 +1,106 @@
+<?xml version="1.0" ?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+  <!-- Which renderer draws the camera colour: nyx (this config's default), opengl (MuJoCo's own;
+       "mujoco" is accepted too), or both. MOVEIT_PRO_CAMERA_RENDERER sets it, and
+       launch/sim_drivers.launch.py reads the same variable, so one setting drives both halves:
+       under nyx MuJoCo stops publishing colour and the Nyx nodes take the same topics; under both
+       Nyx publishes beside MuJoCo on <camera>/nyx/color. MuJoCo renders depth and point clouds
+       either way. An unrecognised value fails the description here. See design_docs/sim_2f85.md. -->
+  <xacro:arg name="camera_renderer" default="$(optenv MOVEIT_PRO_CAMERA_RENDERER nyx)" />
+  <xacro:property
+    name="mujoco_color"
+    value="${dict(nyx='false', opengl='true', mujoco='true', both='true')['$(arg camera_renderer)']}"
+  />
+  <!-- The knuckle needs no <joint> here: MujocoSystem exports it from the same-named MJCF actuator,
+       and robot_state_publisher fills in the mimic joints. -->
+  <ros2_control name="ur_mujoco_ros2_control" type="system">
+    <hardware>
+      <plugin>picknik_mujoco_ros/MujocoSystem</plugin>
+      <!-- robotiq_2f85_finger_extension_mm (the main description's arg) picks the scene with the
+           matching finger tips. See design_docs/robotiq_2f85_finger_extensions.md. -->
+      <param name="mujoco_model">${'mjcf/scene.xml' if '$(arg robotiq_2f85_finger_extension_mm)' == '0' else 'mjcf/scene_tips$(arg robotiq_2f85_finger_extension_mm)mm.xml'}</param>
+      <param name="mujoco_model_package">picknik_009_ur5e_2f85_config_sim</param>
+      <param name="mujoco_keyframe">default</param>
+      <param name="render_publish_rate">10</param>
+      <param name="tf_publish_rate">60</param>
+      <param name="lidar_publish_rate">10</param>
+      <param name="mujoco_viewer">false</param>
+    </hardware>
+
+    <joint name="shoulder_pan_joint">
+      <command_interface name="position" />
+      <state_interface name="position">
+        <param name="initial_value">-1.7247421537211254</param>
+      </state_interface>
+      <state_interface name="velocity" />
+    </joint>
+    <joint name="shoulder_lift_joint">
+      <command_interface name="position" />
+      <state_interface name="position">
+        <param name="initial_value">-1.634448340833275</param>
+      </state_interface>
+      <state_interface name="velocity" />
+    </joint>
+    <joint name="elbow_joint">
+      <command_interface name="position" />
+      <state_interface name="position">
+        <param name="initial_value">1.3683251489074058</param>
+      </state_interface>
+      <state_interface name="velocity" />
+    </joint>
+    <joint name="wrist_1_joint">
+      <command_interface name="position" />
+      <state_interface name="position">
+        <param name="initial_value">-1.6557413036074322</param>
+      </state_interface>
+      <state_interface name="velocity" />
+    </joint>
+    <joint name="wrist_2_joint">
+      <command_interface name="position" />
+      <state_interface name="position">
+        <param name="initial_value">-1.5335255945699477</param>
+      </state_interface>
+      <state_interface name="velocity" />
+    </joint>
+    <joint name="wrist_3_joint">
+      <command_interface name="position" />
+      <state_interface name="position">
+        <param name="initial_value">-0.1013943676741379</param>
+      </state_interface>
+      <state_interface name="velocity" />
+    </joint>
+    <sensor name="tcp_fts_sensor">
+      <state_interface name="force.x" />
+      <state_interface name="force.y" />
+      <state_interface name="force.z" />
+      <state_interface name="torque.x" />
+      <state_interface name="torque.y" />
+      <state_interface name="torque.z" />
+    </sensor>
+    <!-- The hardware's topic names, so the 2F-85 hardware config's Get Bin / Get Wrist subtrees
+         work unchanged (see design_docs/camera_naming.md). The <sensor> name is the MJCF camera
+         name; frames are <camera>_optical_frame, from the MJCF sites. -->
+    <sensor name="scene_camera">
+      <param name="color_enabled">${mujoco_color}</param>
+      <param name="rgb_topic">/camera/scene_camera/color/image_raw</param>
+      <param name="depth_topic">/camera/scene_camera/depth/image_rect_raw</param>
+      <param name="points_topic">/camera/scene_camera/depth/color/points</param>
+      <param name="camera_info_topic">/camera/scene_camera/color/camera_info</param>
+    </sensor>
+    <!-- The Orbbec driver's layout: its colour-registered cloud is depth_registered/points. -->
+    <sensor name="wrist_orbbec">
+      <param name="color_enabled">${mujoco_color}</param>
+      <param name="rgb_topic">/camera/wrist_orbbec/color/image_raw</param>
+      <param name="depth_topic">/camera/wrist_orbbec/depth/image_raw</param>
+      <param name="points_topic">/camera/wrist_orbbec/depth_registered/points</param>
+      <param name="camera_info_topic">/camera/wrist_orbbec/color/camera_info</param>
+    </sensor>
+    <!-- RGB only (user="1" in the MJCF). An RGB-only camera with colour off publishes nothing, so
+         under nyx it is dropped from MuJoCo entirely and Nyx alone renders it. -->
+    <sensor name="overview_camera">
+      <param name="camera_enabled">${mujoco_color}</param>
+      <param name="rgb_topic">/camera/overview_camera/color/image_raw</param>
+      <param name="camera_info_topic">/camera/overview_camera/color/camera_info</param>
+    </sensor>
+  </ros2_control>
+</robot>

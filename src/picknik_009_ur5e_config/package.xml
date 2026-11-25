@@ -10,11 +10,14 @@
   <maintainer email="support@picknik.ai">Henning Kayser</maintainer>
 
   <license>Proprietary</license>
-  <!-- wrist_camera_adapter (picknik_accessories), and the realsense-ros D415 macro and mesh; see NOTICE. -->
+  <!-- wrist_camera_adapter (picknik_accessories), the ros2_robotiq_gripper 2F-85 macro
+       (description/robotiq_2f85), and the realsense-ros D415 macro and mesh; see NOTICE. -->
   <license>BSD-3-Clause</license>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <!-- The 2F-85 finger-tip meshes stretched at build time (CMakeLists.txt). -->
+  <build_depend>robotiq_description</build_depend>
 
   <exec_depend>shelf_stocking_objectives</exec_depend>
   <exec_depend>shelf_stocking_behaviors</exec_depend>
