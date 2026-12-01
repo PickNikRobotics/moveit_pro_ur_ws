@@ -2,12 +2,18 @@
 <root BTCPP_format="4" main_tree_to_execute="Order Fulfillment Demo (IQ10)">
   <BehaviorTree
     ID="Order Fulfillment Demo (IQ10)"
-    _description="Order Fulfillment Demo for the IQ10 (qc-ubuntu): the same faster, unrecorded collection into the right bag, with the same settings, but the pick's SAM3 is sent to the IQ10's NPU sidecar (the SegmentText service /sam3_npu/segment_text, run by the sam3_npu compose service, which only starts with the sam3_npu profile) instead of running in the Runtime, and a front grasp that does not plan straight in is not retried leaned forward or turned; each carry plan stops after 5 solutions, and MTC introspection is off. Fails at the first segmentation when the sidecar is not up; it never falls back to the CPU. See design_docs/iq10_sam3_npu_sidecar.md."
+    _description="Order Fulfillment Demo for the IQ10 (qc-ubuntu), with the settings of Order Fulfillment Demo (GPU): the same faster, unrecorded collection into the right bag, with the GraspScout trial server pointing at the products instead of Gemini (start it on this board first, with the collection products enrolled), every product re-aligned at the pre-grasp, and the sim study's faster carry and straight-in (one merged lift off the board, faster lifts, back-out, straight-in, bag entry and descent, at the hardware's usual free-space acceleration). The pick's SAM3 is sent to the IQ10's NPU sidecar (the SegmentText service /sam3_npu/segment_text, run by the sam3_npu compose service, which only starts with the sam3_npu profile) instead of running in the Runtime, and a front grasp that does not plan straight in is not retried leaned forward or turned; each carry plan stops after 5 solutions, and MTC introspection is off. Fails at the first segmentation when the sidecar is not up, and at the first detection when the GraspScout server is not; it never falls back to the CPU or to Gemini. See design_docs/iq10_sam3_npu_sidecar.md."
     _favorite="false"
   >
     <!--A copy of Order Fulfillment Demo (order_fulfillment_demo.xml) and its GPU twin; keep
         the three in step, and Order Fulfillment Demo - Shopping List (IQ10), which runs
-        these settings with the Shopping List pane. Only the SAM3 path differs: on the IQ10 only root reaches the NPU,
+        these settings with the Shopping List pane. Since 2026-12-01 its pick and motion settings
+        are the GPU twin's (order_fulfillment_demo_gpu.xml): GraspScout instead of Gemini,
+        align_at_pre_grasp, merge_lifts and the faster lift, straight-in, bag and acceleration
+        settings; see that file for why each was chosen. Its LogRuntime wrapper is left out on
+        purpose (GPU copy only). GraspScout needs its trial server on graspscout_port; that
+        server runs its own SAM3, on the CPU unless it is the NPU-backed one, so it sets most
+        of the detection time here. Only the SAM3 path differs: on the IQ10 only root reaches the NPU,
         so neither the iq9-1 AI Hub export nor the Runtime's QNN provider can be used, and
         the segmentations go to a root sidecar over a ROS service instead. The bundle ports
         are left on the vendored bundle; they are not read while sam_npu_service is set.
@@ -27,24 +33,30 @@
       bag_side="right"
       record_episodes="false"
       pause_before_close="false"
-      align_at_pre_grasp="false"
+      align_at_pre_grasp="true"
       check_grasp_by_weight="false"
       approach_max_solutions="4"
+      carry_max_solutions="5"
+      lean_forward="false"
+      turn_cylinders="false"
+      mtc_introspection="false"
+      carry_mtc_introspection="true"
+      detector="graspscout"
+      merge_lifts="true"
+      lift_speed_scale="0.7"
+      straight_in_speed_scale="0.5"
       abort_if_not_aligned="false"
       bag_view_pause="0.0"
       pause_on_plan_failure="false"
       pause_if_gentle_bag_fails="false"
-      bag_descent_timing="[{mode: time_optimal, velocity_scale_factor: 0.1, acceleration_scale_factor: 0.1, trajectory_sampling_rate: 100}]"
-      bag_retreat_timing="[{mode: time_optimal, velocity_scale_factor: 0.33, acceleration_scale_factor: 0.33, trajectory_sampling_rate: 100}]"
+      bag_entry_timing="[{mode: time_optimal, velocity_scale_factor: 0.5, acceleration_scale_factor: 0.5, trajectory_sampling_rate: 100}]"
+      bag_descent_timing="[{mode: time_optimal, velocity_scale_factor: 0.45, acceleration_scale_factor: 0.45, trajectory_sampling_rate: 100}]"
+      bag_retreat_timing="[{mode: time_optimal, velocity_scale_factor: 1.0, acceleration_scale_factor: 1.0, trajectory_sampling_rate: 100}]"
       velocity_scale="1.0"
-      acceleration_scale="0.4"
+      acceleration_scale="1.0"
       sam_model_package="shelf_stocking_objectives"
       sam_model_bundle_manifest="models/sam3_bundle.yaml"
       sam_npu_service="/sam3_npu/segment_text"
-      lean_forward="false"
-      turn_cylinders="false"
-      carry_max_solutions="5"
-      mtc_introspection="false"
     />
   </BehaviorTree>
   <TreeNodesModel>
