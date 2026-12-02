@@ -191,3 +191,22 @@ the color image before relying on pixel-to-3D projection.
   registered cloud arrived unorganized (height 1), so pick its points by projecting
   them through the colour `camera_info`, not by pixel index. A glossy board seen at a
   grazing angle gives too noisy a cloud to measure a rack height to the millimetre.
+- **Snow over the colour image is the camera's auto exposure, and the colour
+  controls do not stick from the launch.** Left on auto, the Gemini 305 holds a very
+  short exposure and makes up the brightness with gain near the top of its range, at
+  the shelf view at least, which shows as grain over the whole image. Raising
+  `color_ae_max_exposure` does not change that. A fixed, longer exposure with low gain
+  cuts the frame-to-frame noise to a fraction; the arm is still at every view when it
+  captures, so the longer exposure blurs nothing. The gain was then lowered by eye at
+  the shelf view, because at the brightness auto exposure chose the products came out
+  pale (brighter and less saturated) once the noise was gone; lower gain deepens their
+  colour and stops the white shelf clipping, at the cost of darker shadows. The fixed values
+  are in the Orbbec include, but the driver applies its colour parameters before the
+  stream opens, and opening it puts the camera's colour controls back to auto. The
+  values only hold when set through the driver's `set_color_auto_exposure`,
+  `set_color_exposure` and `set_color_gain` services once frames are arriving, and a
+  `reboot_device` (the watchdog's recovery) loses them again. To check what the camera
+  is really doing, read the per-frame `color/metadata` topic, not the driver's log or
+  its `get_color_*` services, which disagreed with it. With fixed exposure the
+  brightness no longer follows the view, so check the bag and bin views after
+  changing the values, and keep the exposure a multiple of the lighting period.

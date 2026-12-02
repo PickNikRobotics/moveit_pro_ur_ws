@@ -233,6 +233,17 @@
         <arg name="color_format" value="YUYV" />
         <arg name="color_width" value="1280" />
         <arg name="color_height" value="800" />
+        <!-- Fixed color exposure (units of 100 us) and gain. The device's auto
+             exposure holds a short exposure and raises the gain instead, which shows
+             as snow over the image, and it ignores color_ae_max_exposure. The
+             exposure is a multiple of the 60 Hz lighting period, to avoid flicker
+             bands. NOT ENOUGH ON ITS OWN: the camera resets its color controls when
+             the stream opens, after the driver applies these, so they must be set
+             again through the driver's services once frames arrive. See
+             design_docs/orbbec_wrist_camera.md. -->
+        <arg name="enable_color_auto_exposure" value="false" />
+        <arg name="color_exposure" value="167" />
+        <arg name="color_gain" value="34" />
       </include>
     </group>
     <node
