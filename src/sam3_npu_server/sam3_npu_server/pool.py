@@ -15,13 +15,19 @@ import threading
 
 
 def parse_cores(text) -> list:
-    """NPU core ids from text such as "0" or "0,1,2,3"; one worker per id."""
-    cores = [c.strip() for c in str(text).split(",") if c.strip()]
-    if not cores or not all(c.isdigit() for c in cores):
-        raise ValueError(f"cores must be a comma-separated list of NPU core ids, got '{text}'")
-    if len(set(cores)) != len(cores):
+    """One worker per comma-separated entry of text such as "0", "0,1,2,3" or "0+1+2+3".
+
+    An entry is one NPU core id, or several joined with "+" for a context compiled to run one pass across
+    those cores together (QNN num_cores). Each entry comes back as its core ids joined with ",", the form
+    AppBuilder's coreIdsStr takes: "0,1,2,3" gives ["0", "1", "2", "3"], "0+1+2+3" gives ["0,1,2,3"].
+    """
+    groups = [[c.strip() for c in entry.split("+")] for entry in str(text).split(",") if entry.strip()]
+    if not groups or not all(c.isdigit() for group in groups for c in group):
+        raise ValueError(f"cores must be comma-separated NPU core ids, or ids joined with '+', got '{text}'")
+    ids = [c for group in groups for c in group]
+    if len(set(ids)) != len(ids):
         raise ValueError(f"cores lists a core twice: '{text}'")
-    return cores
+    return [",".join(group) for group in groups]
 
 
 class WorkerDied(RuntimeError):

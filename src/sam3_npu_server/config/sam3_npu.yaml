@@ -11,4 +11,4 @@ sam3_npu_server:
     # Seconds for all NPU workers to load their context and warm up, and for one request's passes.
     worker_start_timeout: 120.0
     pass_timeout: 30.0
-    # The NPU cores (one worker process each) come from SAM3_NPU_CORES in start_sam3_npu.sh.
+    # The model and the NPU cores (SAM3_NPU_MODEL, SAM3_NPU_CORES) are set in start_sam3_npu.sh.

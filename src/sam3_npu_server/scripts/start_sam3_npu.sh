@@ -6,12 +6,14 @@
 # Host files come from SAM3_NPU_DIR (mounted at the same path): sam3_merged.bin and appbuilder/ (QAI
 # AppBuilder unpacked from its wheel, with its bundled QNN runtime). See design_docs/iq10_sam3_npu_sidecar.md.
 set -eo pipefail
-SAM3_NPU_DIR=${SAM3_NPU_DIR:?set SAM3_NPU_DIR to the host folder holding sam3_merged.bin and appbuilder/}
-MODEL=${SAM3_NPU_MODEL:-$SAM3_NPU_DIR/sam3_merged.bin}
+SAM3_NPU_DIR=${SAM3_NPU_DIR:?set SAM3_NPU_DIR to the host folder holding sam3_merged_c4.bin and appbuilder/}
+# The model and the cores go together. sam3_merged_c4.bin was compiled to run each pass across four
+# cores (QNN num_cores 4, for SoC SA8797), so it gets one worker on the group 0+1+2+3 and prompts run one
+# after another. The one-core sam3_merged.bin instead takes SAM3_NPU_CORES=0,1,2,3: one worker process,
+# with its own copy of the context, per core, and the prompts of a request run on the free cores at once.
+MODEL=${SAM3_NPU_MODEL:-$SAM3_NPU_DIR/sam3_merged_c4.bin}
 APPBUILDER=${SAM3_NPU_APPBUILDER:-$SAM3_NPU_DIR/appbuilder}
-# One worker process, with its own copy of the context, per listed NPU core; the prompts of a request run
-# on the free cores at once. Each copy holds about a gigabyte on the DSP side.
-CORES=${SAM3_NPU_CORES:-0,1,2,3}
+CORES=${SAM3_NPU_CORES:-0+1+2+3}
 for f in "$MODEL" "$APPBUILDER/qai_appbuilder/libs/libQnnHtp.so"; do
   [[ -f "$f" ]] || { echo "start_sam3_npu.sh: $f not found" >&2; exit 1; }
 done

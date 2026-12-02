@@ -1,12 +1,15 @@
 # Copyright 2026 PickNik Inc.
 # SPDX-License-Identifier: BSD-3-Clause
-"""One SAM3 context on one NPU core, in its own process.
+"""One SAM3 context on one NPU core (or one group of cores), in its own process.
 
 QAI AppBuilder supports one context per process but not two contexts running inference at once from one
 process, so each NPU core gets a worker process of its own. The server spawns them before anything in it
 touches QNN (a process forked after QNN is set up inherits FastRPC state it cannot use). Each worker loads
 the merged context on its core, warms it up, then runs one pass per message from the server: the
 preprocessed image and the prompt's tokens in, the compact outputs (core.compact_outputs) back.
+
+core_id can name several cores ("0,1,2,3", from cores "0+1+2+3"), for a context compiled with QNN's
+num_cores: each pass then runs across all of them, and that one worker is the only one using them.
 """
 
 import os
@@ -34,7 +37,7 @@ def worker_main(conn, core_id: str, model_path: str, lib_dir: str):
         QNNConfig.Config(Runtime.HTP, LogLevel.WARN, ProfilingLevel.OFF)
         started = time.perf_counter()
         ctx = QNNContext(
-            model_name=f"sam3_npu_core{core_id}",
+            model_name=f"sam3_npu_core{core_id.replace(',', '-')}",
             model_path=model_path,
             backend_lib_path=os.path.join(lib_dir, "libQnnHtp.so"),
             system_lib_path=os.path.join(lib_dir, "libQnnSystem.so"),
@@ -94,7 +97,7 @@ class NpuWorker:
         self.core_id = core_id
         self._conn, child = mp_context.Pipe()
         self._proc = mp_context.Process(target=worker_main, args=(child, core_id, model_path, lib_dir),
-                                        name=f"sam3_npu_core{core_id}", daemon=True)
+                                        name=f"sam3_npu_core{core_id.replace(',', '-')}", daemon=True)
         self._proc.start()
         child.close()
 

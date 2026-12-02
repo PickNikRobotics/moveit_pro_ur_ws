@@ -56,6 +56,10 @@ services:
     restart: on-failure:3
     environment:
       - SAM3_NPU_DIR=${SAM3_NPU_DIR:-${HOME}/sam3_npu}
+      # Empty means start_sam3_npu.sh's defaults (the four-core model on cores 0+1+2+3). Set both to
+      # go back to the one-core model: SAM3_NPU_MODEL=<dir>/sam3_merged.bin SAM3_NPU_CORES=0,1,2,3.
+      - SAM3_NPU_MODEL=${SAM3_NPU_MODEL:-}
+      - SAM3_NPU_CORES=${SAM3_NPU_CORES:-}
     volumes:
       - /usr/lib/libcdsprpc.so:/usr/lib/libcdsprpc.so:ro
       - /lib/libkiumd.so:/lib/libkiumd.so:ro
@@ -64,5 +68,5 @@ services:
       - /usr/lib/rfsa:/usr/lib/rfsa:ro
       # The DSP's fastrpc_shell_unsigned lives on its own partition here.
       - /vendor/dsp:/vendor/dsp:ro
-      # sam3_merged.bin and appbuilder/, at the same path as on the host.
+      # The SAM3 models (sam3_merged_c4.bin, sam3_merged.bin) and appbuilder/, at the host's path.
       - ${SAM3_NPU_DIR:-${HOME}/sam3_npu}:${SAM3_NPU_DIR:-${HOME}/sam3_npu}:ro

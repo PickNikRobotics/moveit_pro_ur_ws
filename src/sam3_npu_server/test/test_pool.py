@@ -43,7 +43,9 @@ def test_parse_cores():
     assert parse_cores("0") == ["0"]
     assert parse_cores(" 0, 1,2,3 ") == ["0", "1", "2", "3"]
     assert parse_cores(2) == ["2"]
-    for bad in ("", "a", "0,0", "0,-1"):
+    assert parse_cores("0+1+2+3") == ["0,1,2,3"]
+    assert parse_cores("0+1, 2+3") == ["0,1", "2,3"]
+    for bad in ("", "a", "0,0", "0,-1", "0+0", "0+1,1", "0+", "+1"):
         with pytest.raises(ValueError):
             parse_cores(bad)
 

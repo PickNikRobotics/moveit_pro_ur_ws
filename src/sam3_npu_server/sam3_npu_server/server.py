@@ -6,8 +6,10 @@ Runs as root in the sam3_npu sidecar container, the only route to FastRPC on tha
 scripts/start_sam3_npu.sh, which sets the QNN and DSP library paths. The model and AppBuilder are host
 files (SAM3_NPU_DIR), not part of this package. It commands nothing on the robot.
 
-Each NPU core in `cores` gets a worker process with its own context (npu_worker.py), and the prompts of
-every request, and of requests that arrive together, run on the free cores at once. This process never
+Each entry of `cores` gets a worker process with its own context (npu_worker.py), and the prompts of
+every request, and of requests that arrive together, run on the free workers at once. An entry is one core
+("0,1,2,3": four one-core workers) or a group joined with "+" ("0+1+2+3": one worker whose context was
+compiled to run each pass across those cores, so passes run one after another, each faster). This process never
 touches QNN itself, so the workers can be spawned safely. A prompt already run or still running on the
 same image is shared, not run again (pool.SharedPromptResults).
 """
@@ -37,7 +39,7 @@ class Sam3NpuServer(Node):
     def __init__(self):
         super().__init__("sam3_npu_server")
         self.declare_parameter("model_path", "")
-        # Text such as "0" or "0,1,2,3"; a bare digit would otherwise arrive as an integer.
+        # Text such as "0", "0,1,2,3" or "0+1+2+3"; a bare digit would otherwise arrive as an integer.
         self.declare_parameter("cores", "0", ParameterDescriptor(dynamic_typing=True))
         self.declare_parameter("service_name", "/sam3_npu/segment_text")
         self.declare_parameter("max_prompts", 16)
@@ -70,12 +72,13 @@ class Sam3NpuServer(Node):
                 self.get_logger().error(f"SAM3 worker failed to start, serving without it: {error}")
                 worker.close()
                 continue
-            self.get_logger().info(f"SAM3 context on NPU core {worker.core_id}: loaded in {info['load_s']:.1f} s, "
+            label = "cores" if "," in worker.core_id else "core"
+            self.get_logger().info(f"SAM3 context on NPU {label} {worker.core_id}: loaded in {info['load_s']:.1f} s, "
                                    f"warm-up pass {info['warm_up_s']:.2f} s")
             self.workers.append(worker)
         if not self.workers:
             raise RuntimeError(f"no SAM3 worker started on cores {cores}; check the QNN log above and the NPU")
-        self.get_logger().info(f"{len(self.workers)} of {len(cores)} NPU cores ready in "
+        self.get_logger().info(f"{len(self.workers)} of {len(cores)} NPU workers ({','.join(cores)}) ready in "
                                f"{time.perf_counter() - started:.1f} s from {model_path}")
         self.pool = WorkerPool(self.workers, on_all_dead=self._on_all_workers_dead)
         self.results = SharedPromptResults(int(self.get_parameter("cached_prompts").value))
