@@ -9,7 +9,9 @@ set -eo pipefail
 SAM3_NPU_DIR=${SAM3_NPU_DIR:?set SAM3_NPU_DIR to the host folder holding sam3_merged.bin and appbuilder/}
 MODEL=${SAM3_NPU_MODEL:-$SAM3_NPU_DIR/sam3_merged.bin}
 APPBUILDER=${SAM3_NPU_APPBUILDER:-$SAM3_NPU_DIR/appbuilder}
-CORES=${SAM3_NPU_CORES:-0}
+# One worker process, with its own copy of the context, per listed NPU core; the prompts of a request run
+# on the free cores at once. Each copy holds about a gigabyte on the DSP side.
+CORES=${SAM3_NPU_CORES:-0,1,2,3}
 for f in "$MODEL" "$APPBUILDER/qai_appbuilder/libs/libQnnHtp.so"; do
   [[ -f "$f" ]] || { echo "start_sam3_npu.sh: $f not found" >&2; exit 1; }
 done

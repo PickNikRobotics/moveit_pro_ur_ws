@@ -5,25 +5,32 @@
 Runs as root in the sam3_npu sidecar container, the only route to FastRPC on that board; start it with
 scripts/start_sam3_npu.sh, which sets the QNN and DSP library paths. The model and AppBuilder are host
 files (SAM3_NPU_DIR), not part of this package. It commands nothing on the robot.
+
+Each NPU core in `cores` gets a worker process with its own context (npu_worker.py), and the prompts of
+every request, and of requests that arrive together, run on the free cores at once. This process never
+touches QNN itself, so the workers can be spawned safely. A prompt already run or still running on the
+same image is shared, not run again (pool.SharedPromptResults).
 """
 
+import concurrent.futures
+import multiprocessing
 import os
-import threading
+import sys
 import time
 
 import numpy as np
 import rclpy
 from rcl_interfaces.msg import ParameterDescriptor
-from rclpy.executors import ExternalShutdownException
+from rclpy.callback_groups import ReentrantCallbackGroup
+from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
 from sensor_msgs.msg import Image
 from shelf_stocking_msgs.srv import SegmentText
 
 from sam3_npu_server import core
+from sam3_npu_server.npu_worker import NpuWorker
+from sam3_npu_server.pool import SharedPromptResults, WorkerPool, parse_cores
 from sam3_npu_server.tokenizer import Sam3Tokenizer
-
-EXPECTED_INPUTS = {"image", "text_tokens"}
-EXPECTED_OUTPUTS = {"pred_logits", "pred_masks", "presence_logit_dec"}
 
 
 class Sam3NpuServer(Node):
@@ -34,59 +41,62 @@ class Sam3NpuServer(Node):
         self.declare_parameter("cores", "0", ParameterDescriptor(dynamic_typing=True))
         self.declare_parameter("service_name", "/sam3_npu/segment_text")
         self.declare_parameter("max_prompts", 16)
+        # Prompts whose outputs are kept for the last image (0 = always run every prompt).
+        self.declare_parameter("cached_prompts", 4)
+        self.declare_parameter("worker_start_timeout", 120.0)
+        self.declare_parameter("pass_timeout", 30.0)
         model_path = self.get_parameter("model_path").value
-        cores = str(self.get_parameter("cores").value)
+        cores = parse_cores(self.get_parameter("cores").value)
         self.max_prompts = int(self.get_parameter("max_prompts").value)
+        self.pass_timeout = float(self.get_parameter("pass_timeout").value)
+        self.workers = []
+        self.pool = None
+        self.all_workers_dead = False
         if not model_path or not os.path.isfile(model_path):
             raise RuntimeError(f"model_path '{model_path}' is not a file")
         lib_dir = os.environ.get("QNN_HOST_LIB_DIR", "")
         if not os.path.isfile(os.path.join(lib_dir, "libQnnHtp.so")):
             raise RuntimeError(f"QNN_HOST_LIB_DIR '{lib_dir}' has no libQnnHtp.so; start through start_sam3_npu.sh")
 
-        from qai_appbuilder import DataType, LogLevel, PerfProfile, ProfilingLevel, QNNConfig, QNNContext, Runtime
-
-        self._burst = PerfProfile.BURST
-        QNNConfig.Config(Runtime.HTP, LogLevel.WARN, ProfilingLevel.OFF)
+        # Spawn, not fork: each worker starts from a clean interpreter and sets QNN up itself.
+        mp_context = multiprocessing.get_context("spawn")
         started = time.perf_counter()
-        self.qnn = QNNContext(
-            model_name="sam3_npu",
-            model_path=model_path,
-            backend_lib_path=os.path.join(lib_dir, "libQnnHtp.so"),
-            system_lib_path=os.path.join(lib_dir, "libQnnSystem.so"),
-            input_data_type=DataType.FLOAT,
-            output_data_type=DataType.FLOAT,
-            coreIdsStr=cores,
-        )
-        self.input_names = [core.logical_name(n) for n in self.qnn.getInputName()]
-        self.output_names = [core.logical_name(n) for n in self.qnn.getOutputName()]
-        self.output_shapes = [tuple(s) for s in self.qnn.getOutputShapes()]
-        # AppBuilder logs a failed context load and carries on with no graph, so check what it loaded.
-        if set(self.input_names) != EXPECTED_INPUTS or not EXPECTED_OUTPUTS <= set(self.output_names):
-            raise RuntimeError(f"{model_path} did not load as the merged SAM3 graph: inputs {self.input_names}, "
-                               f"outputs {self.output_names}. Check the QNN log above and the board's NPU.")
-        self.get_logger().info(f"SAM3 context loaded on the NPU in {time.perf_counter() - started:.1f} s from "
-                               f"{model_path} (cores {cores})")
+        starting = [NpuWorker(mp_context, c, model_path, lib_dir) for c in cores]
+        timeout = float(self.get_parameter("worker_start_timeout").value)
+        for worker in starting:
+            try:
+                info = worker.wait_ready(timeout)
+            except RuntimeError as error:
+                self.get_logger().error(f"SAM3 worker failed to start, serving without it: {error}")
+                worker.close()
+                continue
+            self.get_logger().info(f"SAM3 context on NPU core {worker.core_id}: loaded in {info['load_s']:.1f} s, "
+                                   f"warm-up pass {info['warm_up_s']:.2f} s")
+            self.workers.append(worker)
+        if not self.workers:
+            raise RuntimeError(f"no SAM3 worker started on cores {cores}; check the QNN log above and the NPU")
+        self.get_logger().info(f"{len(self.workers)} of {len(cores)} NPU cores ready in "
+                               f"{time.perf_counter() - started:.1f} s from {model_path}")
+        self.pool = WorkerPool(self.workers, on_all_dead=self._on_all_workers_dead)
+        self.results = SharedPromptResults(int(self.get_parameter("cached_prompts").value))
         self.tokenize = Sam3Tokenizer(context_length=core.TOKEN_COUNT)
-        self.lock = threading.Lock()
-        self._warm_up()
         service = self.get_parameter("service_name").value
-        self.service = self.create_service(SegmentText, service, self._on_segment_text)
+        # Reentrant, with a multi-threaded executor: requests that arrive together (Plan Shelf Pick and
+        # GraspScout on one wrist frame) are served at the same time and share their prompts.
+        self.service = self.create_service(SegmentText, service, self._on_segment_text,
+                                           callback_group=ReentrantCallbackGroup())
         self.get_logger().info(f"Serving {service}")
 
-    def _warm_up(self):
-        """One inference before serving, so the first request does not pay the HTP's first-run setup."""
-        started = time.perf_counter()
-        self.infer(np.zeros((1, 3, core.INPUT_SIZE, core.INPUT_SIZE), np.float32), "an object")
-        self.get_logger().info(f"Warm-up inference took {time.perf_counter() - started:.2f} s")
+    def _on_all_workers_dead(self, error):
+        self.all_workers_dead = True
+        self.get_logger().fatal(f"Every SAM3 worker has exited ({error}); stopping so the container restarts")
+        rclpy.try_shutdown()
 
-    def infer(self, image_nchw: np.ndarray, prompt: str) -> dict:
-        tokens = np.asarray(self.tokenize(prompt), dtype=np.float32).reshape(1, core.TOKEN_COUNT)
-        feeds = {"image": image_nchw, "text_tokens": tokens}
-        with self.lock:
-            outputs = self.qnn.Inference([np.ascontiguousarray(feeds[n], dtype=np.float32) for n in self.input_names],
-                                         self._burst)
-        return {name: np.asarray(value, dtype=np.float32).reshape(shape)
-                for name, shape, value in zip(self.output_names, self.output_shapes, outputs)}
+    def close(self):
+        if self.pool is not None:
+            self.pool.shutdown()
+        for worker in self.workers:
+            worker.close()
 
     def _on_segment_text(self, request, response):
         response.success = False
@@ -98,12 +108,33 @@ class Sam3NpuServer(Node):
             if not 0.0 <= request.confidence_threshold <= 1.0:
                 raise ValueError("confidence_threshold must be within 0 and 1")
             img = request.image
-            image_nchw = core.preprocess(core.image_to_rgb(img.encoding, img.height, img.width, img.step, img.data))
-            elapsed = 0.0
-            for index, prompt in enumerate(request.prompts):
-                started = time.perf_counter()
-                out = self.infer(image_nchw, prompt)
-                elapsed += time.perf_counter() - started
+            rgb = core.image_to_rgb(img.encoding, img.height, img.width, img.step, img.data)
+            digest = core.image_digest(rgb)
+            image_nchw = None
+            futures, shared = [], 0
+            for prompt in request.prompts:
+                future, owner = self.results.claim(digest, prompt)
+                if owner:
+                    if image_nchw is None:
+                        image_nchw = core.preprocess(rgb)
+                    tokens = np.asarray(self.tokenize(prompt), dtype=np.float32).reshape(1, core.TOKEN_COUNT)
+                    self.pool.submit(future, image_nchw, tokens)
+                else:
+                    shared += 1
+                futures.append((prompt, future, owner))
+            started = time.perf_counter()
+            outputs = []
+            for prompt, future, owner in futures:
+                try:
+                    outputs.append(future.result(timeout=self.pass_timeout))
+                except concurrent.futures.TimeoutError as error:
+                    raise TimeoutError(f"no SAM3 result for '{prompt}' within {self.pass_timeout:.0f} s") from error
+                except Exception:
+                    if owner:
+                        self.results.forget(digest, prompt, future)
+                    raise
+            waited = time.perf_counter() - started
+            for index, out in enumerate(outputs):
                 for _, score, mask in core.select_detections(out["pred_logits"], out["presence_logit_dec"],
                                                              out["pred_masks"], request.confidence_threshold,
                                                              img.height, img.width):
@@ -114,10 +145,14 @@ class Sam3NpuServer(Node):
                     response.masks.append(m)
                     response.scores.append(score)
                     response.prompt_index.append(index)
-            response.inference_ms = float(elapsed * 1000.0)
+            # Time spent waiting for SAM3 outputs, on this request's passes or on shared ones still running.
+            response.inference_ms = float(waited * 1000.0)
             response.success = True
             response.message = f"{len(response.masks)} masks from {len(request.prompts)} prompts"
-            self.get_logger().info(f"{response.message} in {response.inference_ms:.0f} ms: {list(request.prompts)}")
+            if shared:
+                response.message += f" ({shared} shared with another request on the same image)"
+            self.get_logger().info(f"{response.message}, SAM3 wait {response.inference_ms:.0f} ms: "
+                                   f"{list(request.prompts)}")
         except Exception as error:  # noqa: BLE001 -- every failure goes back to the caller
             response.masks, response.scores, response.prompt_index = [], [], []
             response.message = f"{type(error).__name__}: {error}"
@@ -127,19 +162,24 @@ class Sam3NpuServer(Node):
 
 def main():
     rclpy.init()
-    node = Sam3NpuServer()
+    node = None
     try:
-        rclpy.spin(node)
+        node = Sam3NpuServer()
+        executor = MultiThreadedExecutor(num_threads=max(4, len(node.workers) + 2))
+        executor.add_node(node)
+        executor.spin()
     except (KeyboardInterrupt, ExternalShutdownException):
         # docker stop sends SIGTERM, which rclpy turns into an external shutdown.
         pass
     finally:
-        # Release the context explicitly: a process that exits holding DSP buffers has leaked them on
+        # Release the contexts explicitly: a process that exits holding DSP buffers has leaked them on
         # Qualcomm boards before (see design_docs/iq10_sam3_npu_sidecar.md).
-        node.qnn.release()
-        node.destroy_node()
-        if rclpy.ok():
-            rclpy.shutdown()
+        if node is not None:
+            node.close()
+            node.destroy_node()
+        rclpy.try_shutdown()
+    if node is not None and node.all_workers_dead:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

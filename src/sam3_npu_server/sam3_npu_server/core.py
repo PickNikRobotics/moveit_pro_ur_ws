@@ -6,8 +6,13 @@ Matches what MoveIt Pro's GetMasks2DFromExemplar does with its SAM3 bundle (move
 the image is stretched to the model's square input and normalized with mean and std 0.5; a detection's
 score is sigmoid(logit) times sigmoid(presence) and is kept at or above the threshold, in decoder order
 with no NMS; its mask is the decoder's logits at or above zero, upscaled nearest to the image, 0 or 255.
+
+image_digest and compact_outputs are what pool.SharedPromptResults keys and keeps, so a prompt that a
+second caller sends with the same picture (GraspScout and Plan Shelf Pick look at one wrist frame) does
+not run again.
 """
 
+import hashlib
 import re
 
 import cv2
@@ -67,3 +72,26 @@ def select_detections(pred_logits, presence_logit, pred_masks, threshold: float,
         binary = np.where(masks[i] >= 0.0, np.uint8(255), np.uint8(0))
         out.append((i, float(score), cv2.resize(binary, (width, height), interpolation=cv2.INTER_NEAREST)))
     return out
+
+
+def image_digest(rgb: np.ndarray) -> str:
+    """Digest of the pixels SAM3 sees, so one picture sent as rgb8 by one caller and bgr8 by another matches."""
+    rgb = np.ascontiguousarray(rgb)
+    h = hashlib.blake2b(digest_size=16)
+    h.update(np.asarray(rgb.shape, np.int64).tobytes())
+    h.update(rgb.tobytes())
+    return h.hexdigest()
+
+
+def compact_outputs(outputs: dict) -> dict:
+    """What select_detections reads, with each mask logit reduced to its sign.
+
+    select_detections only asks whether a mask logit is at or above zero, so +1 / -1 as int8 gives the same
+    detections at a quarter of the float32 size (the graph returns 200 masks per prompt).
+    """
+    return {
+        "pred_logits": np.array(outputs["pred_logits"], dtype=np.float32, copy=True),
+        "presence_logit_dec": np.array(outputs["presence_logit_dec"], dtype=np.float32, copy=True),
+        "pred_masks": np.where(np.asarray(outputs["pred_masks"]) >= 0.0, np.int8(1), np.int8(-1)),
+    }
+

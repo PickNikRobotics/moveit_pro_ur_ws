@@ -64,3 +64,33 @@ def test_select_detections_rejects_mismatched_counts_and_nan_threshold():
         core.select_detections(np.zeros(2), np.zeros(1), np.zeros((3, 2, 2)), 0.5, 2, 2)
     with pytest.raises(ValueError):
         core.select_detections(np.zeros(1), np.zeros(1), np.zeros((1, 2, 2)), float("nan"), 2, 2)
+
+
+def test_image_digest_matches_the_same_pixels_from_rgb8_and_bgr8():
+    rgb = np.arange(2 * 3 * 3, dtype=np.uint8).reshape(2, 3, 3)
+    bgr = rgb[..., ::-1].tobytes()
+    from_bgr = core.image_to_rgb("bgr8", 2, 3, 9, bgr)
+    assert core.image_digest(from_bgr) == core.image_digest(rgb)
+    other = rgb.copy()
+    other[1, 2, 0] += 1
+    assert core.image_digest(other) != core.image_digest(rgb)
+    # Same bytes, other shape: not the same picture.
+    assert core.image_digest(rgb.reshape(3, 2, 3)) != core.image_digest(rgb)
+
+
+def test_compact_outputs_gives_the_same_detections():
+    rng = np.random.default_rng(0)
+    outputs = {"pred_logits": rng.normal(size=(1, 6)).astype(np.float32),
+               "presence_logit_dec": np.array([[1.5]], np.float32),
+               "pred_masks": rng.normal(size=(1, 6, 5, 5)).astype(np.float32)}
+    outputs["pred_masks"][0, 0, 0, 0] = 0.0  # zero is inside
+    compact = core.compact_outputs(outputs)
+    assert compact["pred_masks"].dtype == np.int8
+    for threshold in (0.0, 0.3, 0.6):
+        want = core.select_detections(outputs["pred_logits"], outputs["presence_logit_dec"],
+                                      outputs["pred_masks"], threshold, 10, 10)
+        got = core.select_detections(compact["pred_logits"], compact["presence_logit_dec"],
+                                     compact["pred_masks"], threshold, 10, 10)
+        assert [(i, s) for i, s, _ in got] == [(i, s) for i, s, _ in want]
+        assert all(np.array_equal(a[2], b[2]) for a, b in zip(got, want))
+
