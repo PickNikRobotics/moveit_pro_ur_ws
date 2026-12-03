@@ -9,6 +9,10 @@
 # Every POLL_S it checks, for free, that the driver's component_container is running and how
 # old the newest frame is (a small subscriber inside the drivers container touches FRAME_FILE in
 # the directory the container shares with the host). Then:
+#   - the camera reset or re-enumerated on USB (the kernel puts its power/control back to
+#     "auto", which this script sees on its next poll) and frames stopped: restart the driver at
+#     once, without waiting for the watchdog's stall timeout and reboot (2026-12-03 17:38: a
+#     port reset on USB 3, back only after the watchdog's reboot, 24 s in all);
 #   - driver gone: start it again at once;
 #   - driver running but no frame for HUNG_S, longer than one of the watchdog's reboots takes:
 #     stop it (it holds the camera), wait for the Orbbec to be back on the USB bus, start it
@@ -19,18 +23,23 @@
 #   - Orbbec not on the USB bus: say so; that needs a replug.
 # It also keeps USB runtime power management off for the Orbbec (USB_PM_OFF=1, the default),
 # which the kernel turns back on for every re-enumeration.
+# Each restart also restarts the watchdog, from the command line saved while it was healthy: it
+# reboots the camera only while the driver's reboot_device is up, and a reboot in the middle of
+# a driver start makes the outage longer, while a new watchdog waits its start-up grace before
+# judging the stream. It still re-applies the colour controls and the frames-ready signal.
 # The driver is started from the wrist Orbbec include of cameras.launch.xml (its args read from
 # the file, the preset chosen by the topic the watchdog watches), in a launch this script
 # starts in the container; a drivers restart replaces it with the normal one. It never restarts
 # the drivers container (that drops arm control). Every event is logged with a timestamp, so
 # the log is also the record of how often this happens.
 #
-# Env: CONTAINER, POLL_S, HUNG_S, RETRY_S, REBOOT_WAIT_S, USB_PM_OFF, STARTUP_GRACE_S, LOG_MAX_BYTES, WS (workspace with
+# Env: CONTAINER, POLL_S, FAST_STALL_S, HUNG_S, RETRY_S, REBOOT_WAIT_S, USB_PM_OFF, STARTUP_GRACE_S, LOG_MAX_BYTES, WS (workspace with
 # cameras.launch.xml; default: this script's workspace). See design_docs/scene_camera_recovery.md.
 set -uo pipefail
 
 CONTAINER="${CONTAINER:-moveit_pro-drivers-1}"
-POLL_S="${POLL_S:-2}"
+POLL_S="${POLL_S:-1}"
+FAST_STALL_S="${FAST_STALL_S:-2}"
 HUNG_S="${HUNG_S:-30}"
 RETRY_S="${RETRY_S:-30}"
 REBOOT_WAIT_S="${REBOOT_WAIT_S:-15}"
@@ -47,6 +56,8 @@ LAUNCH_FILE=/tmp/wrist_orbbec_driver_relaunch.launch.py
 RELAUNCH_LOG=/tmp/wrist_orbbec_driver_relaunch.log
 ENV_FILE=/tmp/wrist_orbbec_driver_env.sh
 FRAME_WATCH=/tmp/wrist_orbbec_driver_frame_watch.py
+WATCHDOG_CMD=/tmp/wrist_orbbec_watchdog_cmdline
+WATCHDOG_LOG=/tmp/wrist_orbbec_watchdog_relaunch.log
 # The drivers container mounts the host's ~/.ros/log_moveit_pro at ~/.ros/log.
 FRAME_FILE_HOST="$HOME/.ros/log_moveit_pro/wrist_orbbec_driver_last_frame"
 FRAME_FILE_CONTAINER="/home/$USER_NAME/.ros/log/wrist_orbbec_driver_last_frame"
@@ -79,6 +90,40 @@ for x in open(\"/proc/%s/environ\" % sys.argv[1], \"rb\").read().split(b\"\\0\")
         for f in \$(tr '\0' '\n' < /proc/\$p/cmdline | grep -A1 -- --params-file | grep -v -- '^--'); do
             grep -h 'camera_info_topic:' \"\$f\" 2>/dev/null
         done | head -1 | awk '{print \$2}'"
+}
+
+# Save the healthy watchdog's command line, with its --params-file arguments pointing at copies
+# (the launch's own files are temporary), once per container lifetime.
+save_watchdog_cmd() {
+    in_container "
+        [ -s $WATCHDOG_CMD ] && exit 0
+        p=\$(pgrep -f '$WATCHDOG_RE' | head -1); [ -n \"\$p\" ] || exit 1
+        mapfile -d '' -t cmd < /proc/\$p/cmdline
+        out=() n=0 prev=
+        for a in \"\${cmd[@]}\"; do
+            if [ \"\$prev\" = --params-file ]; then
+                n=\$((n + 1)); cp \"\$a\" /tmp/wrist_orbbec_watchdog_params_\$n.yaml || exit 1
+                a=/tmp/wrist_orbbec_watchdog_params_\$n.yaml
+            fi
+            out+=(\"\$a\"); prev=\$a
+        done
+        printf '%s\\0' \"\${out[@]}\" > $WATCHDOG_CMD.tmp && mv $WATCHDOG_CMD.tmp $WATCHDOG_CMD"
+}
+# Whether the watchdog called reboot_device in the last REBOOT_WAIT_S: the drivers launch's one
+# logs to the container log, one this script restarted to its own file.
+watchdog_rebooted_recently() {
+    docker logs --since "${REBOOT_WAIT_S}s" "$CONTAINER" 2>&1 | grep -q "calling .*reboot_device" && return 0
+    in_container "[ -f $WATCHDOG_LOG ] && [ \$((\$(date +%s) - \$(stat -c %Y $WATCHDOG_LOG))) -le $REBOOT_WAIT_S ] \
+        && tail -n 5 $WATCHDOG_LOG | grep -q 'calling .*reboot_device'"
+}
+stop_watchdog() {
+    in_container "[ -s $WATCHDOG_CMD ]" || return 1
+    docker exec -u 0 "$CONTAINER" pkill -f "$WATCHDOG_RE" 2>/dev/null
+    return 0
+}
+start_watchdog() {
+    docker exec -d -u "$USER_NAME" "$CONTAINER" bash -c \
+        "source $ENV_FILE; mapfile -d '' -t cmd < $WATCHDOG_CMD; exec \"\${cmd[@]}\" >> $WATCHDOG_LOG 2>&1"
 }
 
 # The launch file for the driver alone, from the wrist Orbbec include of cameras.launch.xml.
@@ -191,15 +236,17 @@ orbbec_speed() { local d; d=$(orbbec_sysfs); [ -n "$d" ] && cat "$d/speed"; }
 # Keep USB runtime power management off for the Orbbec (power/control "on"), with USB_PM_OFF=1.
 # A re-enumerated device starts at the kernel default ("auto") again, so this is checked every
 # poll (a sysfs read) and written, from the privileged drivers container, only when it is not.
+# 1 when it found "auto": the camera has been reset or re-enumerated since the last poll.
 usb_pm_off() {
-    [ "$USB_PM_OFF" = 1 ] || return 0
     local d; d=$(orbbec_sysfs); [ -n "$d" ] || return 0
     [ "$(cat "$d/power/control" 2>/dev/null)" = on ] && return 0
+    [ "$USB_PM_OFF" = 1 ] || return 0
     if docker exec -u 0 "$CONTAINER" sh -c "echo on > $d/power/control" 2>/dev/null; then
         log "wrist driver: USB power management off for the Orbbec ($(basename "$d"))."
     else
         log "wrist driver: could not turn USB power management off for the Orbbec ($d)."
     fi
+    return 1
 }
 
 # Reset the Orbbec's USB port (USBDEVFS_RESET, from the privileged drivers container), so a
@@ -220,10 +267,12 @@ fcntl.ioctl(fd, 21780, 0)' "$dev" 2>/dev/null
 restart_driver() {
     local why=$1 start t0=$SECONDS speed
     log "wrist driver: $why."
+    stop_watchdog && watchdog_stopped=1 || watchdog_stopped=0
     stop_driver
     for ((i = 0; i < 20; i++)); do usb_present && break; sleep 0.5; done
     if ! usb_present; then
         log "wrist driver:   the Orbbec is not on the USB bus; it needs a replug."
+        ((watchdog_stopped)) && start_watchdog
         return 1
     fi
     # A dropped USB 3 link comes back as USB 2 (2026-12-03 on the IQ10: the driver crashed at
@@ -239,6 +288,7 @@ restart_driver() {
     fi
     start=$(date +%s)
     start_driver
+    ((watchdog_stopped)) && start_watchdog
     if wait_for_frames "$start"; then
         log "wrist driver:   publishing again ($((SECONDS - t0)) s)."
         return 0
@@ -263,14 +313,16 @@ while true; do
         log "Cannot build the driver's launch from $CAMERAS_LAUNCH; stopping."
         exit 1
     fi
+    save_watchdog_cmd || log "wrist driver: could not save the watchdog's command line; restarts leave it running."
     log "wrist driver: frames via $topic (USB link $(orbbec_speed) Mbps)."
+    usb_event=-1000
     next_try=0
     # Not before the frame watcher has been up a few seconds: with no frame file yet, a
     # healthy camera looked hung.
     watch_up=$SECONDS
     while container_running && [ "$(container_instance)" = "$instance" ]; do
         sleep "$POLL_S"
-        usb_pm_off
+        usb_pm_off || usb_event=$SECONDS
         ensure_frame_watch "$topic" || watch_up=$SECONDS
         (($(container_age) >= STARTUP_GRACE_S)) || continue
         ((SECONDS - watch_up >= 8)) || continue
@@ -279,12 +331,15 @@ while true; do
         age=$(frame_age)
         if ! driver_running; then
             restart_driver "the driver is not running (no frame for ${age} s)" || next_try=$((SECONDS + RETRY_S))
+        elif ((SECONDS - usb_event <= 15 && age >= FAST_STALL_S)); then
+            usb_event=-1000
+            restart_driver "the camera reset on USB and has sent no frame for ${age} s" || next_try=$((SECONDS + RETRY_S))
         elif ((age > HUNG_S)); then
             # The watchdog's wait grows after each reboot, so it can call reboot_device just
             # before this; restarting the driver under that reboot cost a second outage
             # (2026-12-03 17:18). Let a fresh reboot finish first; a driver that does not answer
             # it is still restarted next time round.
-            if docker logs --since "${REBOOT_WAIT_S}s" "$CONTAINER" 2>&1 | grep -q "calling .*reboot_device"; then
+            if watchdog_rebooted_recently; then
                 log "wrist driver: no frame for ${age} s, but the watchdog just rebooted the camera; waiting ${REBOOT_WAIT_S} s."
                 next_try=$((SECONDS + REBOOT_WAIT_S))
                 continue

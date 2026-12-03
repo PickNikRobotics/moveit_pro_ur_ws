@@ -61,14 +61,33 @@
                       key5=""
                       value="{list_remaining_total}"
                     />
+                    <!--open: 1 from Place order until the order is done, stopped or abandoned,
+                        and 0 for an order the list server found in the file at its start, so a
+                        run started by hand waits for the next Place order rather than filling a
+                        left-over one. A file without it (an older server) counts as open.-->
+                    <Action ID="Script" name="OpenUnlessSaidOtherwise" code="list_open := '1'" />
+                    <Decorator ID="ForceSuccess">
+                      <Action
+                        ID="ReadYamlValue"
+                        name="ReadOrderOpen"
+                        package_name="shelf_stocking_objectives"
+                        relative_file_path="config/shopping_list.yaml"
+                        key1="open"
+                        key2=""
+                        key3=""
+                        key4=""
+                        key5=""
+                        value="{list_open}"
+                      />
+                    </Decorator>
                     <Action
                       ID="Script"
-                      code="list_order_id_n := list_order_id * 1.0; list_remaining_total_n := list_remaining_total * 1.0"
+                      code="list_order_id_n := list_order_id * 1.0; list_remaining_total_n := list_remaining_total * 1.0; list_open_n := list_open * 1.0"
                     />
                     <Decorator
                       ID="Precondition"
                       name="IsNewNonEmptyOrder"
-                      if="list_remaining_total_n &gt; 0 &amp;&amp; list_order_id_n != handled_order_n"
+                      if="list_remaining_total_n &gt; 0 &amp;&amp; list_open_n &gt; 0 &amp;&amp; list_order_id_n != handled_order_n"
                       else="FAILURE"
                     >
                       <Action ID="AlwaysSuccess" />
@@ -112,7 +131,7 @@
               sam_npu_service="/sam3_npu/segment_text"
               shelf_sam3_prompt="product"
               mask_disturbance_debug_dir="/home/qc-ubuntu/.local/share/moveit_pro/mask_disturbance"
-              lean_forward="false"
+              lean_forward="true"
               turn_cylinders="false"
               carry_max_solutions="5"
               mtc_introspection="true"

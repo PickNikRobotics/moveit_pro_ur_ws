@@ -3,6 +3,8 @@
 #   wristmon  scripts/monitor_wrist_orbbec_driver.sh   log ~/wrist_orbbec_driver_monitor.log
 #   ctmon     scripts/cycle_time_monitor.sh (the IQ10 order fulfillment favourites)
 #                                                     log ~/cycle_time_monitor_iq10.log
+#   introspect scripts/introspection_monitor.py (a row per pick of the Shopping List demo, from
+#             ctmon's recordings)                     log ~/introspection_monitor.log
 # Inside its session each monitor is restarted 5 s after it exits. Idempotent, so cron runs it
 # at boot and every few minutes (a user crontab, because the user systemd instance is not
 # reachable on this board; see computer_setup/qc_ubuntu_pr_2f85_hw_setup.md):
@@ -28,3 +30,6 @@ start ctmon "./scripts/cycle_time_monitor.sh \
 --objective 'Order Fulfillment Demo (IQ10, PR 488)' \
 --objective 'Order Fulfillment Demo - Shopping List (IQ10)' \
 --objective 'Order Fulfillment Demo (IQ10)' 2>&1 | tee -a \"\$HOME/cycle_time_monitor_iq10.log\""
+# Reads ctmon's recordings. --since back-fills that day's orders once (state.json keeps it from
+# writing an order twice); orders it sees start live get their commits, earlier ones "unknown".
+start introspect "python3 -u ./scripts/introspection_monitor.py --since 2026-12-03 2>&1 | tee -a \"\$HOME/introspection_monitor.log\""
