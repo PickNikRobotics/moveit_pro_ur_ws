@@ -59,11 +59,12 @@ RE_TIPPED = re.compile(r"looks lower than its catalog height")
 RE_STACKED = re.compile(r"skipped, another product is stacked on it")
 RE_NO_WAY_OUT = re.compile(r"the approach planned, but no straight way out")
 RE_CHECK_FAILED = re.compile(r"does not match the fresh image|its mask is disturbed")
+RE_CROWDED = re.compile(r"tried later(?: before perception)?, a (\S+) (?:stands \S+ m along the rack|is \S+ across the image) from it")
 
 PICK_FIELDS = ["order_time", "order_id", "workspace_commit", "tree_commit", "pick", "product", "result",
-               "duration_s", "reason", "run_file"]
+               "duration_s", "reason", "note", "run_file"]
 ORDER_FIELDS = ["order_time", "order_id", "workspace_commit", "tree_commit", "result", "picked", "not_picked",
-                "duration_s", "ended", "run_file"]
+                "duration_s", "ended", "note", "run_file"]
 
 
 def git_state(path):
@@ -144,6 +145,8 @@ def reasons(texts):
             add("another product stacked on it")
         if RE_NO_WAY_OUT.search(t):
             add("no straight way out of the shelf")
+        if m := RE_CROWDED.search(t):
+            add(f"deferred: a {m.group(1)} inside the fingers' reach")
         if RE_CHECK_FAILED.search(t):
             add("fresh image did not match the plan")
         if RE_NO_IK.search(t) and not RE_JOINT_LIMIT.search(t):
@@ -245,7 +248,28 @@ def order_rows(run_file, events, order_id, start, end, how, commits, ordered):
     return rows, order
 
 
+def read_csv(path):
+    try:
+        with open(path, newline="") as fh:
+            return list(csv.DictReader(fh))
+    except OSError:
+        return []
+
+
+def write_csv(path, fields, rows):
+    with open(path + ".tmp", "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)
+    os.replace(path + ".tmp", path)
+
+
 def append(path, fields, rows):
+    if os.path.exists(path):
+        with open(path, newline="") as fh:
+            header = next(csv.reader(fh), [])
+        if header != fields:  # an older file without the note column: rewrite it with the new header
+            write_csv(path, fields, read_csv(path))
     new = not os.path.exists(path)
     with open(path, "a", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=fields)
@@ -254,8 +278,49 @@ def append(path, fields, rows):
         w.writerows(rows)
 
 
-EXPORT_FIELDS = ["order_time", "order_id", "order_result", "order_duration_s", "order_ended", "pick", "product",
-                  "result", "duration_s", "reason", "workspace_commit", "tree_commit", "run_file"]
+EXPORT_FIELDS = ["order_time", "order_id", "order_result", "order_duration_s", "order_ended", "order_note", "pick",
+                  "product", "result", "duration_s", "reason", "note", "workspace_commit", "tree_commit", "run_file"]
+
+
+def apply_notes(out_dir, new_notes=()):
+    """Store operator notes ("69=text", "69:5=failed: text") in notes.json and write them into the CSVs.
+
+    A pick note that starts with failed: / success: / stopped: also sets that pick's result, and its text
+    leads the reason (the monitor's own reason follows it). Re-applying a note changes nothing.
+    """
+    path = os.path.join(out_dir, "notes.json")
+    try:
+        notes = json.load(open(path))
+    except (OSError, ValueError):
+        notes = {}
+    for n in new_notes:
+        key, _, text = n.partition("=")
+        if not key.strip() or not text.strip():
+            sys.exit(f"--note wants ORDER[:PICK]=text, got {n!r}")
+        notes[key.strip()] = text.strip()
+    with open(path + ".tmp", "w") as fh:
+        json.dump(notes, fh, indent=1)
+    os.replace(path + ".tmp", path)
+    picks_path, orders_path = os.path.join(out_dir, "picks.csv"), os.path.join(out_dir, "orders.csv")
+    picks, orders = read_csv(picks_path), read_csv(orders_path)
+    for r in picks:
+        text = notes.get(f"{r['order_id']}:{r['pick']}") if r.get("pick") else None
+        if not text or r.get("note") == text:
+            continue
+        m = re.match(r"^(failed|success|stopped):\s*(.*)$", text, re.S)
+        if m:
+            r["result"] = m.group(1)
+            r["reason"] = "operator: " + m.group(2) + (f" | monitor: {r['reason']}" if r.get("reason") else "")
+        r["note"] = text
+    for o in orders:
+        text = notes.get(str(o["order_id"]))
+        if text:
+            o["note"] = text
+    if picks:
+        write_csv(picks_path, PICK_FIELDS, picks)
+    if orders:
+        write_csv(orders_path, ORDER_FIELDS, orders)
+    return notes
 
 
 def load_export_rows(out_dir, since=None, until=None, result=None, product=None):
@@ -282,7 +347,7 @@ def load_export_rows(out_dir, since=None, until=None, result=None, product=None)
         o = orders.get((p["run_file"], p["order_id"]), {})
         rows.append({**{k: p.get(k, "") for k in EXPORT_FIELDS},
                      "order_result": o.get("result", ""), "order_duration_s": o.get("duration_s", ""),
-                     "order_ended": o.get("ended", "")})
+                     "order_ended": o.get("ended", ""), "order_note": o.get("note", "")})
     return rows
 
 
@@ -302,6 +367,8 @@ def table(rows):
     for r in rows:
         print(f"{r['order_time'][:19]}  order {r['order_id']:>3}  {r['pick'] or '-':>2} {r['product']:<12} "
               f"{r['result']:<10} {r['duration_s'] or '':>6}  {r['reason']}")
+        if r.get("order_note") and r is next(x for x in rows if x["order_id"] == r["order_id"]):
+            print(f"{'':>34}order note: {r['order_note']}")
 
 
 def main():
@@ -320,7 +387,16 @@ def main():
     ap.add_argument("--result", choices=["success", "failed", "stopped", "not picked"],
                     help="with --export / --table: only rows with this result")
     ap.add_argument("--product", help="with --export / --table: only this product")
+    ap.add_argument("--note", action="append", metavar="ORDER[:PICK]=TEXT",
+                    help="record what the operator saw, e.g. '69:5=failed: grasped nothing in front of the row' "
+                    "(failed:/success:/stopped: also sets the pick's result) or '69=knocked over the jellos'; "
+                    "kept in notes.json and written into the CSVs, then exits")
     a = ap.parse_args()
+    if a.note:
+        apply_notes(a.out, a.note)
+        print(f"notes recorded in {a.out}/notes.json and written into picks.csv / orders.csv")
+        if not (a.export or a.table):
+            return
     if a.export or a.table:
         rows = load_export_rows(a.out, a.since, a.until, a.result, a.product)
         if a.export:
@@ -367,6 +443,8 @@ def main():
                 rows, order = order_rows(name, events, order_id, start, end, how, commits, seen["ordered"])
                 append(os.path.join(a.out, "picks.csv"), PICK_FIELDS, rows)
                 append(os.path.join(a.out, "orders.csv"), ORDER_FIELDS, [order])
+                if os.path.exists(os.path.join(a.out, "notes.json")):
+                    apply_notes(a.out)
                 state["written"].append(key)
                 print(f"order {order_id} ({local(start)}): {order['result']}; picked {order['picked']}; "
                       f"not picked {order['not_picked']}; {order['ended']}", flush=True)
