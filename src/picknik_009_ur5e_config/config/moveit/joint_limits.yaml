@@ -112,9 +112,12 @@ joint_limits:
     has_velocity_limits: true
     max_acceleration: 1.0
     max_effort: 28.0
-    max_position: !degrees  220.0
+    # 250 (was 220) so a grasp that ends near the old limit can still move: on the IQ10 a jello
+    # grasp ended at +220 and every straight back-out and carry failed IK at the limit
+    # (2026-12-03). The UR allows 360; mind the gripper and wrist-camera cables before widening more.
+    max_position: !degrees  250.0
     max_velocity: !degrees  180.0
-    min_position: !degrees -220.0
+    min_position: !degrees -250.0
   robotiq_85_left_knuckle_joint:
     has_velocity_limits: true
     max_velocity: 0.5
