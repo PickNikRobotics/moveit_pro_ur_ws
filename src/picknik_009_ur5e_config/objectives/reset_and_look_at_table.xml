@@ -3,7 +3,7 @@
   <BehaviorTree
     ID="Reset And Look at Table"
     _description="Reset the planning scene, move the arm to face the table surface, and release the vacuum gripper."
-    _favorite="true"
+    _favorite="false"
   >
     <Control ID="Sequence" name="TopLevelSequence">
       <SubTree

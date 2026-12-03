@@ -232,6 +232,17 @@
         <arg name="color_format" value="YUYV" />
         <arg name="color_width" value="1280" />
         <arg name="color_height" value="800" />
+        <!-- Fixed color exposure (units of 100 us) and gain. The device's auto
+             exposure holds a short exposure and raises the gain instead, which shows
+             as snow over the image, and it ignores color_ae_max_exposure. The
+             exposure is a multiple of the 60 Hz lighting period, to avoid flicker
+             bands. The camera resets its color controls when the stream opens,
+             after the driver applies these, and on every reboot, so
+             wrist_orbbec_stream_watchdog below sets them again through the driver's
+             services. See design_docs/orbbec_wrist_camera.md. -->
+        <arg name="enable_color_auto_exposure" value="false" />
+        <arg name="color_exposure" value="167" />
+        <arg name="color_gain" value="34" />
       </include>
     </group>
     <node
@@ -264,6 +275,14 @@
       <param name="stall_timeout_s" value="10.0" />
       <param name="recovery_grace_s" value="30.0" />
       <param name="max_recovery_grace_s" value="300.0" />
+      <!-- Sets the color controls of the Orbbec include above again whenever the
+           camera's frame metadata shows it has gone back to auto (stream open,
+           reboot). The values are read from the driver's own parameters. -->
+      <param name="camera_node" value="/camera/wrist_orbbec/wrist_orbbec" />
+      <param
+        name="metadata_topic"
+        value="/camera/wrist_orbbec/color/metadata"
+      />
     </node>
   </group>
 </launch>

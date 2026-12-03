@@ -6,10 +6,24 @@
 # Host files come from SAM3_NPU_DIR (mounted at the same path): sam3_merged.bin and appbuilder/ (QAI
 # AppBuilder unpacked from its wheel, with its bundled QNN runtime). See design_docs/iq10_sam3_npu_sidecar.md.
 set -eo pipefail
-SAM3_NPU_DIR=${SAM3_NPU_DIR:?set SAM3_NPU_DIR to the host folder holding sam3_merged.bin and appbuilder/}
-MODEL=${SAM3_NPU_MODEL:-$SAM3_NPU_DIR/sam3_merged.bin}
+SAM3_NPU_DIR=${SAM3_NPU_DIR:?set SAM3_NPU_DIR to the host folder holding sam3_merged_c4.bin and appbuilder/}
+# The model and the cores go together. sam3_merged_c4.bin was compiled to run each pass across four
+# cores (QNN num_cores 4, for SoC SA8797), so it gets one worker on the group 0+1+2+3 and prompts run one
+# after another. The one-core sam3_merged.bin instead takes SAM3_NPU_CORES=0,1,2,3: one worker process,
+# with its own copy of the context, per core, and the prompts of a request run on the free cores at once.
+MODEL=${SAM3_NPU_MODEL:-$SAM3_NPU_DIR/sam3_merged_c4.bin}
 APPBUILDER=${SAM3_NPU_APPBUILDER:-$SAM3_NPU_DIR/appbuilder}
-CORES=${SAM3_NPU_CORES:-0}
+CORES=${SAM3_NPU_CORES:-0+1+2+3}
+# GraspScout's matcher (the EmbedCrops service) runs when its context binary is there; "none" turns it off.
+# Its cores are one entry in the same syntax (design_docs/iq10_sam3_npu_sidecar.md says which share).
+MATCHER=${SAM3_NPU_MATCHER_MODEL:-$SAM3_NPU_DIR/graspscout_matcher_b8.bin}
+MATCHER_CORES=${SAM3_NPU_MATCHER_CORES:-0}
+MATCHER_ARGS=()
+if [[ "$MATCHER" != none && -f "$MATCHER" ]]; then
+  MATCHER_ARGS=(-p matcher_model_path:="$MATCHER" -p matcher_cores:="$MATCHER_CORES")
+else
+  echo "start_sam3_npu.sh: no GraspScout matcher ($MATCHER), serving SAM3 only" >&2
+fi
 for f in "$MODEL" "$APPBUILDER/qai_appbuilder/libs/libQnnHtp.so"; do
   [[ -f "$f" ]] || { echo "start_sam3_npu.sh: $f not found" >&2; exit 1; }
 done
@@ -40,4 +54,4 @@ export PYTHONPATH="$APPBUILDER:$PYTHONPATH"
 
 PARAMS="$(ros2 pkg prefix sam3_npu_server)/share/sam3_npu_server/config/sam3_npu.yaml"
 exec python3 -m sam3_npu_server.server --ros-args --params-file "$PARAMS" \
-  -p model_path:="$MODEL" -p cores:="$CORES"
+  -p model_path:="$MODEL" -p cores:="$CORES" "${MATCHER_ARGS[@]}"

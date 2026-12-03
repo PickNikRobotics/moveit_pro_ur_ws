@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<root BTCPP_format="4" main_tree_to_execute="Test GraspScout on Wrist Image">
+  <BehaviorTree
+    ID="Test GraspScout on Wrist Image"
+    _description="Sends the current wrist Orbbec image to the GraspScout trial server (127.0.0.1:8770) and draws its points and labels on /graspscout_marked_image, the same detection call and drawing as Detect Shelf Products, without planning or moving. The raw /detect reply (each point's label, nearest gallery product, match and margin) is written to the log. For checking GraspScout's labels after a gallery change. Needs the GraspScout trial server running."
+    _favorite="true"
+  >
+    <Control ID="Sequence" name="DetectAndMarkWristImage">
+      <SubTree
+        ID="Get Wrist Image"
+        _collapsed="true"
+        image="{image}"
+        camera_info="{camera_info}"
+      />
+      <Action
+        ID="GetPointsFromGraspScout"
+        image="{image}"
+        port="8770"
+        timeout_sec="60.0"
+        max_points="0"
+        require_experimental_selector="true"
+        detected_points="{detected_points}"
+        detected_labels="{detected_labels}"
+        selector_used="{graspscout_selector_used}"
+        response="{response}"
+        image_digest="{graspscout_image_digest}"
+      />
+      <Action
+        ID="MarkPointsOnImage"
+        name="MarkGraspScoutPoints"
+        image="{image}"
+        points="{detected_points}"
+        labels="{detected_labels}"
+        topic="/graspscout_marked_image"
+        max_points="0"
+        output_image="{graspscout_marked_image}"
+      />
+      <Action ID="LogMessage" log_level="info" message="{response}" />
+    </Control>
+  </BehaviorTree>
+  <TreeNodesModel>
+    <SubTree ID="Test GraspScout on Wrist Image">
+      <MetadataFields>
+        <Metadata runnable="true" />
+        <Metadata subcategory="7. Utilities" />
+      </MetadataFields>
+    </SubTree>
+  </TreeNodesModel>
+</root>

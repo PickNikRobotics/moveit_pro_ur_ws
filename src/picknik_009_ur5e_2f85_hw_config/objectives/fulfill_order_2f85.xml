@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<root BTCPP_format="4" main_tree_to_execute="Fulfill Order (2F-85)">
+  <!--
+    The one place the Order Fulfillment Demo's settings live. Every Order Fulfillment Demo
+    favourite (GPU, NPU, IQ10, Shopping List) is a thin call to this subtree that passes only
+    what differs on its computer: where SAM3 runs, whether the shopping list filters the picks,
+    the IQ10's lighter planning, and prefetch_detections while it is proven on each. A tuning or
+    cycle-time change made here reaches all of them.
+
+    The root is a LogRuntime decorator (profiling_decorators): it keeps its statistics under the
+    running Objective's name, so each favourite gets its own history in the Objective Runtime
+    pane, and the Shopping List demo, which calls this once per order, gets one run per order.
+  -->
+  <BehaviorTree
+    ID="Fulfill Order (2F-85)"
+    _description="The Order Fulfillment Demo's shared settings: the faster, unrecorded collection into the right bag (free-space moves at full velocity and 0.4 acceleration scaling, few approach solutions, no pre-grasp alignment, weight check or breakpoints except the full bag and the teleop fallback), timed by LogRuntime. Each Order Fulfillment Demo favourite calls it with its own SAM3 location, shopping list and planning options."
+    _favorite="false"
+  >
+    <!--Why these settings (they used to be repeated in every favourite): align_at_pre_grasp off skips the
+        pre-grasp re-alignment except where exemplars.yaml asks for it (the
+        jello and pudding: about 6 mm of finger clearance a side, and planned
+        from the start view alone a pudding missed by about that much). Where a
+        re-alignment fails, abort_if_not_aligned off goes in as planned instead
+        of stopping at a breakpoint and giving up. The weight check is off
+        because it failed a jello that was held (a light product can read under
+        its threshold); without it a missed grasp goes on to the bag empty. The
+        stop over both bags is only there so a recorded policy sees both bags
+        before going to the chosen one; nothing is recorded here. The free-space
+        moves (views, approach, carry) are faster than the collection's
+        defaults; the moves at the shelf and the bag keep their own scales.
+        Raise the acceleration with care: hard acceleration while carrying a
+        product has tripped the UR's C157 shoulder protective stop.-->
+    <!--IQ10 copy: no LogRuntime (profiling_decorators is not in this workspace).-->
+    <SubTree
+      ID="Unshelve Shopping List"
+      name="FulfillOrderIntoRightBag"
+      _collapsed="true"
+      use_shopping_list="{use_shopping_list}"
+      collection_products_only="true"
+      dataset_name="Collect Unshelve Episodes v2"
+      compare_pick_proposals="false"
+      detector="{detector}"
+      graspscout_port="{graspscout_port}"
+      bag_side="right"
+      record_episodes="false"
+      pause_before_close="false"
+      align_at_pre_grasp="false"
+      check_grasp_by_weight="false"
+      approach_max_solutions="{approach_max_solutions}"
+      abort_if_not_aligned="false"
+      bag_view_pause="0.0"
+      pause_on_plan_failure="false"
+      pause_if_gentle_bag_fails="false"
+      bag_descent_timing="{bag_descent_timing}"
+      bag_retreat_timing="{bag_retreat_timing}"
+      bag_entry_timing="{bag_entry_timing}"
+      merge_lifts="{merge_lifts}"
+      velocity_scale="{velocity_scale}"
+      acceleration_scale="{acceleration_scale}"
+      sam_model_package="{sam_model_package}"
+      sam_model_bundle_manifest="{sam_model_bundle_manifest}"
+      sam_npu_service="{sam_npu_service}"
+      shelf_sam3_prompt="{shelf_sam3_prompt}"
+      prefetch_detections="{prefetch_detections}"
+      plan_pick_order="{plan_pick_order}"
+      empty_acceleration_scale="{empty_acceleration_scale}"
+      blend_carry="{blend_carry}"
+      preplan_next_approach="{preplan_next_approach}"
+      check_during_approach="{check_during_approach}"
+      view_settle_time="{view_settle_time}"
+      preplan_tolerance="{preplan_tolerance}"
+      plan_carry_during_close="{plan_carry_during_close}"
+      check_mask_disturbance="{check_mask_disturbance}"
+      check_mask_height_disturbance="{check_mask_height_disturbance}"
+      check_pixel_depth_disturbance="{check_pixel_depth_disturbance}"
+      check_mask_centroid_disturbance="{check_mask_centroid_disturbance}"
+      mask_disturbance_debug_dir="{mask_disturbance_debug_dir}"
+      same_column_distance="{same_column_distance}"
+      disturbance_distance="{disturbance_distance}"
+      cartesian_scale="{cartesian_scale}"
+      first_labels="{first_labels}"
+      adjacent_width_fraction="{adjacent_width_fraction}"
+      adjacent_distance="{adjacent_distance}"
+      lean_forward="{lean_forward}"
+      turn_cylinders="{turn_cylinders}"
+      carry_max_solutions="{carry_max_solutions}"
+      mtc_introspection="{mtc_introspection}"
+    />
+  </BehaviorTree>
+  <TreeNodesModel>
+    <SubTree ID="Fulfill Order (2F-85)">
+      <MetadataFields>
+        <Metadata runnable="false" />
+        <Metadata subcategory="xExperimental - Kristen" />
+      </MetadataFields>
+      <input_port
+        name="sam_model_package"
+        default="shelf_stocking_objectives"
+        type="std::string"
+      >
+        Package the SAM3 bundle manifest is relative to; empty for an absolute
+        or ~ path
+        (the iq9-1 AI Hub export).
+      </input_port>
+      <input_port
+        name="sam_model_bundle_manifest"
+        default="models/sam3_bundle.yaml"
+        type="std::string"
+      >
+        The SAM3 bundle: the vendored one (GPU, CPU), or the AI Hub export on
+        iq9-1.
+      </input_port>
+      <input_port name="sam_npu_service" default="" type="std::string">
+        SegmentText service of a SAM3 server outside the Runtime (the IQ10 NPU
+        sidecar,
+        /sam3_npu/segment_text); empty runs the bundle in the Runtime.
+      </input_port>
+      <input_port
+        name="shelf_sam3_prompt"
+        default="an object on the shelf"
+        type="std::string"
+      >
+        SAM3 text prompt of the shelf view's segmentations: Plan Shelf Pick's
+        view and the mask-disturbance re-check of the same frame. The IQ10
+        favourites send "product", the prompt the GraspScout server sends on
+        that frame, so the NPU sidecar runs one pass for both instead of two.
+      </input_port>
+      <input_port name="detector" default="gemini" type="std::string">
+        Who points at the products: gemini, or graspscout for the GraspScout
+        trial server (the IQ10 favourites).
+      </input_port>
+      <input_port name="graspscout_port" default="8770" type="int">
+        Port of the GraspScout trial server on 127.0.0.1, for detector
+        graspscout.
+      </input_port>
+      <input_port name="approach_max_solutions" default="4" type="int">
+        Stop each approach plan after this many solutions (Plan Shelf Pick's);
+        fewer plans faster on a slow computer.
+      </input_port>
+      <input_port name="merge_lifts" default="false" type="bool">
+        Plan the carry's lifts as one move (Plan 2F-85 Carry's merge_lifts).
+      </input_port>
+      <input_port
+        name="bag_entry_timing"
+        default="[{mode: time_optimal, velocity_scale_factor: 0.2, acceleration_scale_factor: 0.2, trajectory_sampling_rate: 100}]"
+        type="std::string"
+      >
+        Timing of Gentle Bag's move in over the bag.
+      </input_port>
+      <input_port name="use_shopping_list" default="false" type="bool">
+        Pick only what the Shopping List pane's current order still needs; false
+        unshelves
+        every collection product.
+      </input_port>
+      <input_port name="velocity_scale" default="1.0" type="double">
+        Velocity scaling of the free-space moves.
+      </input_port>
+      <input_port name="acceleration_scale" default="0.4" type="double">
+        Acceleration scaling of the free-space moves; the carry always uses
+        it (a hard carry has protective-stopped the UR, C157).
+      </input_port>
+      <input_port
+        name="check_mask_disturbance"
+        default="log"
+        type="std::string"
+      >
+        The mask disturbance check (appearance only): off, log or on (Unshelve
+        Product Loop).
+      </input_port>
+      <input_port
+        name="check_mask_height_disturbance"
+        default="true"
+        type="bool"
+      >
+        Skip a pixel-cache or preplanned product that looks tipped
+        over (Unshelve Product Loop).
+      </input_port>
+      <input_port
+        name="check_pixel_depth_disturbance"
+        default="false"
+        type="bool"
+      >
+        Skip a pixel-cache product whose pixel depth changed (noisy on
+        hardware; Unshelve Product Loop).
+      </input_port>
+      <input_port
+        name="check_mask_centroid_disturbance"
+        default="false"
+        type="bool"
+      >
+        Reject a preplanned pick whose mask centroid moved (depth; Unshelve
+        Product Loop).
+      </input_port>
+      <input_port
+        name="mask_disturbance_debug_dir"
+        default=""
+        type="std::string"
+      >
+        When set, mask disturbance decisions are written here (Unshelve Product
+        Loop).
+      </input_port>
+      <input_port name="same_column_distance" default="0.05" type="double">
+        Same column as the last pick: always forced recomputation (Unshelve
+        Product Loop).
+      </input_port>
+      <input_port name="disturbance_distance" default="0.03" type="double">
+        prefetch_detections: change of the 3D point at a candidate's pixel, in
+        m, taken to mean the last pick moved the product.
+      </input_port>
+      <input_port name="plan_carry_during_close" default="true" type="bool">
+        Plan the carry while the fingers close and settle (Execute Shelf
+        Pick; not with check_grasp_by_weight).
+      </input_port>
+      <input_port name="check_during_approach" default="true" type="bool">
+        preplan_next_approach: check the preplanned pick while the arm moves to
+        the pre-grasp (Unshelve Product Loop).
+      </input_port>
+      <input_port name="view_settle_time" default="0.5" type="double">
+        Seconds at a view before its image is taken, for the camera's
+        exposure (Unshelve Product Loop).
+      </input_port>
+      <input_port name="preplan_next_approach" default="true" type="bool">
+        prefetch_detections: plan the next pick on the way back to the
+        view (Unshelve Product Loop).
+      </input_port>
+      <input_port name="preplan_tolerance" default="0.015" type="double">
+        preplan_next_approach: how far, in m, the product may be from where it
+        was planned.
+      </input_port>
+      <input_port name="blend_carry" default="true" type="bool">
+        Run each carry's stages as one trajectory, without stopping between
+        them.
+      </input_port>
+      <input_port name="empty_acceleration_scale" default="1.0" type="double">
+        Acceleration scaling of the empty moves (to and from the views, the
+        approach); zero or negative uses acceleration_scale.
+      </input_port>
+      <input_port name="cartesian_scale" default="0.3" type="double">
+        Velocity and acceleration scaling of the straight moves into and out of
+        the shelf.
+      </input_port>
+      <input_port
+        name="bag_descent_timing"
+        default="[{mode: time_optimal, velocity_scale_factor: 0.2, acceleration_scale_factor: 0.2, trajectory_sampling_rate: 100}]"
+        type="std::string"
+      >
+        Timing of the descent into the bag.
+      </input_port>
+      <input_port
+        name="bag_retreat_timing"
+        default="[{mode: time_optimal, velocity_scale_factor: 0.6, acceleration_scale_factor: 0.6, trajectory_sampling_rate: 100}]"
+        type="std::string"
+      >
+        Timing of the retreat from the bag.
+      </input_port>
+      <input_port name="plan_pick_order" default="true" type="bool">
+        Gemini only: try each pick's candidates in a planned order, first_labels
+        first, then the fewest back-to-back picks from neighbouring
+        columns (Unshelve Product Loop's plan_pick_order).
+      </input_port>
+      <input_port name="first_labels" default="soup" type="std::string">
+        plan_pick_order: products picked before all others, separated
+        by ';' (the heavy soup first).
+      </input_port>
+      <input_port name="adjacent_width_fraction" default="0.17" type="double">
+        plan_pick_order: two picks closer than this fraction of the image width
+        count as neighbouring columns.
+      </input_port>
+      <input_port name="prefetch_detections" default="true" type="bool">
+        Run the detector on each pick's image while that pick executes and plan
+        the
+        next pick from
+        those points (Unshelve Product Loop's prefetch_detections).
+      </input_port>
+      <input_port name="adjacent_distance" default="0.2" type="double">
+        prefetch_detections: products closer than this along world x to the last
+        pick wait for
+        a fresh detection.
+      </input_port>
+      <input_port name="lean_forward" default="true" type="bool">
+        Retry a front grasp leaned forward when straight in does not plan (the
+        IQ10 turns it off
+        to plan less).
+      </input_port>
+      <input_port name="turn_cylinders" default="true" type="bool">
+        Retry a cylinder's approach turned about its axis (the IQ10 turns it
+        off).
+      </input_port>
+      <input_port name="carry_max_solutions" default="0" type="int">
+        Carry plans searched before taking the cheapest; 0 searches all (the
+        IQ10 uses 5).
+      </input_port>
+      <input_port name="mtc_introspection" default="true" type="bool">
+        Publish MTC planning introspection for the Task Constructor
+        Debugger (the IQ10 turns it
+        off).
+      </input_port>
+    </SubTree>
+  </TreeNodesModel>
+</root>

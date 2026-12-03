@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<root BTCPP_format="4" main_tree_to_execute="Reset Shopping">
+  <BehaviorTree
+    ID="Reset Shopping"
+    _description="Get the 2F-85 cell ready for another shopping-list order after a fault or an aborted run: open the gripper, remove what the run left in the planning scene (keep-outs, product boxes, an attached product), load the calibrated scene, and move the arm to Middle Shelf Start, where the shopping-list run starts. A product still held is dropped where the arm stopped, so take it out by hand first if that is a problem."
+    _favorite="false"
+  >
+    <Control ID="Sequence" name="TopLevelSequence">
+      <SubTree ID="Open Gripper" />
+      <Action
+        ID="ResetPlanningSceneObjects"
+        apply_planning_scene_service="/apply_planning_scene"
+        service_response_timeout="15.000000"
+      />
+      <SubTree
+        ID="Load Calibrated Scene"
+        bag_side="bin"
+        top_shelf_pose="{top_shelf_pose}"
+        bottom_shelf_pose="{bottom_shelf_pose}"
+        bin_calibrated_pose="{bin_calibrated_pose}"
+      />
+      <SubTree
+        ID="Move to Waypoint"
+        waypoint_name="Middle Shelf Start"
+        execution_pipeline="jtac"
+        controller_action_server="/joint_trajectory_admittance_controller/follow_joint_trajectory"
+        controller_names="joint_trajectory_admittance_controller"
+        acceleration_scale_factor="0.2"
+        joint_group_name="manipulator"
+        link_padding="0.01"
+        seed="0"
+        velocity_scale_factor="0.5"
+        orientation_constraint="[]"
+      />
+    </Control>
+  </BehaviorTree>
+  <TreeNodesModel>
+    <SubTree ID="Reset Shopping">
+      <MetadataFields>
+        <Metadata subcategory="7. Utilities" />
+        <Metadata runnable="true" />
+      </MetadataFields>
+    </SubTree>
+  </TreeNodesModel>
+</root>

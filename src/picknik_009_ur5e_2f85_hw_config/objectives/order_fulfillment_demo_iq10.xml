@@ -57,6 +57,7 @@
       sam_model_package="shelf_stocking_objectives"
       sam_model_bundle_manifest="models/sam3_bundle.yaml"
       sam_npu_service="/sam3_npu/segment_text"
+      shelf_sam3_prompt="product"
     />
   </BehaviorTree>
   <TreeNodesModel>

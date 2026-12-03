@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Start the IQ10's host monitors, each in its own tmux session, if it is not already running:
+#   wristmon  scripts/monitor_wrist_orbbec_driver.sh   log ~/wrist_orbbec_driver_monitor.log
+#   ctmon     scripts/cycle_time_monitor.sh (the IQ10 order fulfillment favourites)
+#                                                     log ~/cycle_time_monitor_iq10.log
+# Inside its session each monitor is restarted 5 s after it exits. Idempotent, so cron runs it
+# at boot and every few minutes (a user crontab, because the user systemd instance is not
+# reachable on this board; see computer_setup/qc_ubuntu_pr_2f85_hw_setup.md):
+#   @reboot      $HOME/moveit_pro_ur_ws/scripts/iq10_monitors.sh
+#   */2 * * * *  $HOME/moveit_pro_ur_ws/scripts/iq10_monitors.sh
+# Attach with tmux attach -t <session> (Ctrl-b d leaves it running). To stop one for good, remove
+# the crontab lines first, then tmux kill-session -t <session>.
+set -uo pipefail
+
+WS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export PATH="/usr/local/bin:/usr/bin:/bin:$PATH"
+
+start() {
+    local name=$1 cmd=$2
+    tmux has-session -t "$name" 2>/dev/null && return 0
+    tmux new-session -d -s "$name" \
+        "cd '$WS' && while true; do $cmd; echo \"[\$(date '+%F %T')] $name exited; restarting in 5 s\"; sleep 5; done"
+}
+
+start wristmon "./scripts/monitor_wrist_orbbec_driver.sh 2>&1 | tee -a \"\$HOME/wrist_orbbec_driver_monitor.log\""
+# The tmux terminal keeps the monitor's stdin open (it stops when its stdin closes).
+start ctmon "./scripts/cycle_time_monitor.sh \
+--objective 'Order Fulfillment Demo (IQ10, PR 488)' \
+--objective 'Order Fulfillment Demo - Shopping List (IQ10)' \
+--objective 'Order Fulfillment Demo (IQ10)' 2>&1 | tee -a \"\$HOME/cycle_time_monitor_iq10.log\""

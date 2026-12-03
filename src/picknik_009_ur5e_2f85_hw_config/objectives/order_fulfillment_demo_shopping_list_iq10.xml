@@ -5,7 +5,7 @@
 >
   <BehaviorTree
     ID="Order Fulfillment Demo - Shopping List (IQ10)"
-    _description="Order Fulfillment Demo (IQ10) driven by the Shopping List pane: runs until cancelled, waiting for an order to be placed in the pane and then unshelving only what it asks for into the right bag, with the same settings as Order Fulfillment Demo (IQ10) (GraspScout points and SAM3 on the NPU sidecar, re-aligned at the pre-grasp, no recording, the faster carry and straight-in, no breakpoints but the full bag). Each placed order is worked on once: when it is done the pane shows the order complete, when the robot cannot find or reach the rest the pane shows it stopped, and either way it waits for the next order. Restock the shelf while it waits. Needs the sam3_npu sidecar, the GraspScout trial server on this board and the hardware drivers' shopping_list_server. See src/shelf_stocking/design_docs/shopping_list.md."
+    _description="Order Fulfillment Demo (IQ10, PR 488) driven by the Shopping List pane: runs until cancelled, waiting for an order to be placed in the pane and then unshelving only what it asks for into the right bag, with exactly the settings of Order Fulfillment Demo (IQ10, PR 488) (the same call to Fulfill Order (2F-85): GraspScout points, SAM3 on the NPU sidecar, the 12-01 hardware speeds, merged lifts, the mask disturbance check, no recording). Each placed order is worked on once: when it is done the pane shows the order complete, when the robot cannot find or reach the rest the pane shows it stopped, and either way it waits for the next order. Restock the shelf while it waits. Needs the sam3_npu sidecar, the GraspScout trial server on this board and the hardware drivers&apos; shopping_list_server. See design_docs/shopping_list.md in the retail_objectives tree."
     _favorite="true"
   >
     <!--The order is read from shelf_stocking_objectives' config/shopping_list.yaml,
@@ -87,46 +87,35 @@
             code="handled_order_n := list_order_id_n; order_message := 'Order Fulfillment Demo: filling order ' .. list_order_id .. '.'"
           />
           <Action ID="LogMessage" log_level="info" message="{order_message}" />
-          <!--The settings of Order Fulfillment Demo (IQ10) (order_fulfillment_demo_iq10.xml),
-              keep the two in step, with the list on. Called directly rather than
-              through Collect Unshelve Episodes, which turns the list off. A failed
+          <!--The settings of Order Fulfillment Demo (IQ10, PR 488)
+              (order_fulfillment_demo_iq10_pr488.xml), keep the two in step: the same call to
+              Fulfill Order (2F-85) with the same options, plus use_shopping_list. A failed
               order does not end the demo: it waits for the next one.-->
           <Decorator ID="ForceSuccess" name="AnOrderFailingDoesNotEndTheDemo">
             <SubTree
-              ID="Unshelve Shopping List"
-              name="FillShoppingListIntoRightBagOnIq10Npu"
+              ID="Fulfill Order (2F-85)"
+              name="FulfillShoppingListOnIq10Npu"
               _collapsed="true"
               use_shopping_list="true"
-              collection_products_only="true"
-              dataset_name="Collect Unshelve Episodes v2"
-              compare_pick_proposals="false"
               detector="graspscout"
-              bag_side="right"
-              record_episodes="false"
-              pause_before_close="false"
-              align_at_pre_grasp="true"
-              check_grasp_by_weight="false"
-              approach_max_solutions="4"
-              carry_max_solutions="5"
-              lean_forward="false"
-              turn_cylinders="false"
-              mtc_introspection="false"
-              carry_mtc_introspection="true"
-              merge_lifts="true"
-              lift_speed_scale="0.7"
-              straight_in_speed_scale="0.5"
-              abort_if_not_aligned="false"
-              bag_view_pause="0.0"
-              pause_on_plan_failure="false"
-              pause_if_gentle_bag_fails="false"
-              bag_entry_timing="[{mode: time_optimal, velocity_scale_factor: 0.5, acceleration_scale_factor: 0.5, trajectory_sampling_rate: 100}]"
-              bag_descent_timing="[{mode: time_optimal, velocity_scale_factor: 0.45, acceleration_scale_factor: 0.45, trajectory_sampling_rate: 100}]"
-              bag_retreat_timing="[{mode: time_optimal, velocity_scale_factor: 1.0, acceleration_scale_factor: 1.0, trajectory_sampling_rate: 100}]"
               velocity_scale="1.0"
               acceleration_scale="1.0"
-              sam_model_package="shelf_stocking_objectives"
-              sam_model_bundle_manifest="models/sam3_bundle.yaml"
+              empty_acceleration_scale="1.0"
+              cartesian_scale="0.5"
+              bag_descent_timing="[{mode: time_optimal, velocity_scale_factor: 0.45, acceleration_scale_factor: 0.45, trajectory_sampling_rate: 100}]"
+              bag_entry_timing="[{mode: time_optimal, velocity_scale_factor: 0.5, acceleration_scale_factor: 0.5, trajectory_sampling_rate: 100}]"
+              bag_retreat_timing="[{mode: time_optimal, velocity_scale_factor: 1.0, acceleration_scale_factor: 1.0, trajectory_sampling_rate: 100}]"
+              blend_carry="false"
+              merge_lifts="true"
+              check_mask_disturbance="on"
+              same_column_distance="0.04"
               sam_npu_service="/sam3_npu/segment_text"
+              shelf_sam3_prompt="product"
+              mask_disturbance_debug_dir="/home/qc-ubuntu/.local/share/moveit_pro/mask_disturbance"
+              lean_forward="false"
+              turn_cylinders="false"
+              carry_max_solutions="5"
+              mtc_introspection="true"
             />
           </Decorator>
           <!--With products left, tell the pane the robot gave up on this order.
@@ -186,7 +175,7 @@
     <SubTree ID="Order Fulfillment Demo - Shopping List (IQ10)">
       <MetadataFields>
         <Metadata runnable="true" />
-        <Metadata subcategory="xExperimental - Kristen" />
+        <Metadata subcategory="4. Shelf Stocking Application" />
       </MetadataFields>
     </SubTree>
   </TreeNodesModel>

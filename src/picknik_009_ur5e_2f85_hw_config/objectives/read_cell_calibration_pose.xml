@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- 2F-85 hardware, for testing qcc-iot/qc-robotics PR #488 only: Nathan's retail_objectives read the cell's
+     calibration through this robot-side subtree. This copy reads this workspace's cell_calibration.yaml. -->
+<root BTCPP_format="4" main_tree_to_execute="Read Cell Calibration Pose">
+  <BehaviorTree
+    ID="Read Cell Calibration Pose"
+    _description="Read one named pose from this cell's calibration file (picknik_009_ur5e_config's cell_calibration.yaml). Called by the PR #488 objectives under test, not by this workspace's own."
+    _favorite="false"
+  >
+    <Action
+      ID="LoadPoseStampedFromYamlNamespace"
+      file_path="~/user_ws/src/picknik_009_ur5e_config/objectives/calibration/cell_calibration.yaml"
+      namespace="{namespace}"
+      output="{pose}"
+    />
+  </BehaviorTree>
+  <TreeNodesModel>
+    <SubTree ID="Read Cell Calibration Pose">
+      <input_port name="namespace" type="std::string">
+        Section of cell_calibration.yaml to read, such as wall_board or scene_camera_link.
+      </input_port>
+      <output_port name="pose" type="geometry_msgs::msg::PoseStamped">
+        The section's pose, in its frame_id.
+      </output_port>
+      <MetadataFields>
+        <Metadata subcategory="6. HW/Sim Switching Subtrees" />
+        <Metadata runnable="false" />
+      </MetadataFields>
+    </SubTree>
+  </TreeNodesModel>
+</root>

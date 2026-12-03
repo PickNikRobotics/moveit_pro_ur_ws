@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<root
-  BTCPP_format="4"
-  main_tree_to_execute="Order Fulfillment Demo (GPU)"
->
+<root BTCPP_format="4" main_tree_to_execute="Order Fulfillment Demo (GPU)">
   <BehaviorTree
     ID="Order Fulfillment Demo (GPU)"
     _description="Order Fulfillment Demo for an NVIDIA GPU PC (kristen-Thelio-Mira): the same faster, unrecorded collection into the right bag, with the same settings, but the pick's SAM3 runs from the vendored bundle (shelf_stocking_objectives models/sam3_bundle.yaml), which the NVIDIA runtime image runs on the GPU, instead of from the iq9-1 Qualcomm AI Hub export. See design_docs/qualcomm_npu_segmentation.md."
-    _favorite="true"
+    _favorite="false"
   >
     <!--A copy of Order Fulfillment Demo (order_fulfillment_demo.xml); keep the two in step.
         Only the SAM3 bundle differs: the NPU export in aihub/sam3/ exists only on iq9-1 and

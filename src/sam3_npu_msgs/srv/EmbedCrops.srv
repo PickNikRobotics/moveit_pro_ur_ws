@@ -1,0 +1,19 @@
+# Embeddings from GraspScout's matcher (its DINOv2-small identity model) on the IQ10 NPU, served by the
+# sam3_npu sidecar. The caller prepares each crop as GraspScout's prep_crop does up to the normalization:
+# padded to a square with black, then resized to size x size. The server normalizes, so a crop sent here
+# gives the same network input as prep_crop.
+uint32 count
+# Height and width of every crop; must equal the matcher's input size.
+uint32 size
+# count x size x size x 3 RGB bytes, row-major, crop after crop.
+uint8[] pixels
+---
+bool success
+# Why the request failed, or a short summary when it succeeded.
+string message
+# Length of one embedding.
+uint32 dim
+# count x dim, row-major, in request order: the matcher's output as it is.
+float32[] embeddings
+# Wall time spent in model inference for all crops.
+float32 inference_ms

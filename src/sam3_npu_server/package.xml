@@ -7,7 +7,8 @@
     SAM3 text-prompt segmentation on the IQ10's Hexagon NPU, served as the
     shelf_stocking_msgs
     SegmentText service from a root sidecar container for the GetSam3Masks
-    Behavior.
+    Behavior, and optionally GraspScout's matcher as the sam3_npu_msgs
+    EmbedCrops service.
   </description>
   <maintainer email="support@picknik.ai">MoveIt Pro User</maintainer>
   <license>BSD-3-Clause</license>
@@ -18,6 +19,7 @@
   <exec_depend>rcl_interfaces</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>shelf_stocking_msgs</exec_depend>
+  <exec_depend>sam3_npu_msgs</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>python3-opencv</exec_depend>
 

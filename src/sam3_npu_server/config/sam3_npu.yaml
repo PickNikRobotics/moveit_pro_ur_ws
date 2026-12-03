@@ -4,3 +4,15 @@ sam3_npu_server:
     service_name: /sam3_npu/segment_text
     # Upper bound on prompts in one request; GetSam3Masks sends one.
     max_prompts: 16
+    # Prompts whose raw outputs are kept (or still being computed) for the last image, so a second
+    # caller asking the same prompt on the same picture (Plan Shelf Pick and GraspScout share the wrist
+    # frame) gets them without an NPU pass. 0 runs every prompt every time.
+    cached_prompts: 4
+    # Seconds for all NPU workers to load their context and warm up, and for one request's passes.
+    worker_start_timeout: 120.0
+    pass_timeout: 30.0
+    # GraspScout's matcher, when start_sam3_npu.sh finds its model (SAM3_NPU_MATCHER_MODEL, _CORES).
+    matcher_service_name: /sam3_npu/embed_crops
+    # Upper bound on crops in one EmbedCrops request (a view has a few tens).
+    max_crops: 128
+    # The model and the NPU cores (SAM3_NPU_MODEL, SAM3_NPU_CORES) are set in start_sam3_npu.sh.
