@@ -57,6 +57,12 @@ RE_NOTHING_FROM_VIEW = re.compile(r"Unshelve Product Loop: nothing to pick from 
 RE_TRYING = re.compile(r"Unshelve Object \(2F-85\): trying (?P<product>\S+)")
 RE_PLANNED = re.compile(r"^(?P<product>\S+): (?P<mode>\w+) grasp planned \((?P<how>.*)\)\.?$")
 RE_SKIPPED_CATALOG = re.compile(r"^(?P<product>\S+): skipped, (?P<why>.*)$")
+# Skips and deferrals that are not size problems (checked before RE_SKIPPED_CATALOG).
+RE_EDGE_SKIP = re.compile(r"^(?P<product>\S+): skipped, its point is at \S+ across the image")
+RE_STACKED_SKIP = re.compile(r"^(?P<product>\S+): skipped, another product is stacked on it")
+RE_TIPPED = re.compile(r"looks lower than its catalog height \(tipped over\?\); it waits for a fresh detection")
+RE_DEFERRED = re.compile(r"it waits for a fresh detection")
+RE_CROWDED = re.compile(r"^(?P<product>\S+): tried later(?: before perception)?, a (?P<by>\S+) (?:stands \S+ m along the rack|is \S+ across the image) from it")
 RE_LABEL_SIZE = re.compile(r"^(?P<product>\S+): skipped, the label does not fit the points: (?P<why>.*?);")
 RE_RELABEL = re.compile(r"^(?P<product>\S+): relabelled as (?P<to>\S+), the label does not fit the points: (?P<why>.*?);")
 RE_UNREACHABLE = re.compile(r"^(?P<product>\S+): skipped, it did not plan from this spot earlier")
@@ -282,6 +288,21 @@ def _candidates(logs, run_of):
             continue
         if m := RE_LABEL_FITS.search(msg):
             cur["label_check"] = m.group("why")
+            continue
+        if RE_EDGE_SKIP.search(msg):
+            close("skipped", "skipped at the image edge (another view)", t)
+            continue
+        if RE_STACKED_SKIP.search(msg):
+            close("skipped", "skipped: another product is stacked on it", t)
+            continue
+        if RE_TIPPED.search(msg):
+            close("skipped", "deferred: looks tipped over", t)
+            continue
+        if m := RE_CROWDED.search(msg):
+            close("skipped", f"deferred: a {m.group('by')} stands inside the open fingers' reach", t)
+            continue
+        if RE_DEFERRED.search(msg):
+            close("skipped", "deferred to a fresh detection (beside the last pick or moved)", t)
             continue
         if m := RE_SKIPPED_CATALOG.search(msg):
             close("failed", "no grasp fits (catalog size)", t, extra=m.group("why"))
@@ -581,6 +602,15 @@ def summary_lines(run):
             f"{c['product']} as {c['category'].rsplit(' ', 1)[-1]}" for c in relabels[:6]) + ")")
     if spot_skips:
         lines.append(f"  skipped as known unreachable spots: {len(spot_skips)}")
+    other_skips = {}
+    for c in run["candidates"]:
+        if c["outcome"] == "skipped" and (c["category"].startswith(("skipped at", "skipped: another", "deferred"))):
+            other_skips.setdefault(c["category"], []).append(c["product"])
+    for cat, prods in sorted(other_skips.items(), key=lambda kv: -len(kv[1])):
+        counts = {}
+        for p in prods:
+            counts[p] = counts.get(p, 0) + 1
+        lines.append(f"  {cat}: {len(prods)} (" + ", ".join(f"{k} x{v}" for k, v in counts.items()) + ")")
     if not run["bt_data"]:
         lines.append("  (no Behavior Tree status recorded: perception is not split into moves / detection)")
     if run["picks"] and not run["fjt_data"]:
