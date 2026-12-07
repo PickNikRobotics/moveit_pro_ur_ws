@@ -92,9 +92,12 @@ joint_limits:
     has_velocity_limits: true
     max_acceleration: 1.0
     max_effort: 28.0
-    max_position: !degrees  180.0
+    # 250 (was 180), as wrist_3: on the IQ10 a turned jello grasped leaned forward ended at
+    # wrist_1 -180, and every back-out and carry failed IK at the limit (2026-12-07). The UR
+    # allows 360; mind the gripper and wrist-camera cables before widening more.
+    max_position: !degrees  250.0
     max_velocity: !degrees  180.0
-    min_position: !degrees -180.0
+    min_position: !degrees -250.0
   wrist_2_joint:
     has_acceleration_limits: true
     has_effort_limits: true
