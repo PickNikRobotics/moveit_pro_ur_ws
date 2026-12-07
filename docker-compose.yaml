@@ -2,7 +2,7 @@
 # (moveit_pro_docker_wrapper.get_all_compose_files adds <workspace>/docker-compose.yaml when it
 # exists). For a service the installed file has, declare only the keys being overridden:
 # compose appends list values, so restating an entry the installed file already has is an error.
-# A service of its own (sam3_npu) needs a full body; it extends the installed base service.
+# A service of its own (sidecar_sam3, sidecar_graspscout) needs a full body; it extends the installed base service.
 # A cap on every service's container log (Docker's json-file driver keeps everything by default).
 # On the IQ10 on 2026-12-08 a camera driver that kept erroring after its camera dropped off USB
 # wrote about 30 GB into the drivers container's log in an hour, a rate that fills the disk in a
@@ -33,28 +33,31 @@ services:
       # See design_docs/end_effector_variants.md.
       - /dev/serial:/dev/serial:ro
 
-  # Starts the SAM3 NPU sidecar first when its profile is active; required: false keeps the Runtime
-  # starting on every other machine, where the profile is off and sam3_npu does not exist.
+  # Starts the SAM3 NPU and GraspScout sidecars first when their profiles are active; required: false
+  # keeps the Runtime starting on every other machine, where the profiles are off.
   runtime:
     logging: *capped-logs
     depends_on:
-      sam3_npu:
+      sidecar_sam3:
+        condition: service_started
+        required: false
+      sidecar_graspscout:
         condition: service_started
         required: false
 
   # SAM3 on the IQ10's Hexagon NPU, as the SegmentText service GetSam3Masks calls (the Order
-  # Fulfillment Demo (IQ10) favourite). IQ10 only: started only with the sam3_npu profile active
-  # (COMPOSE_PROFILES=sam3_npu in the shell that runs moveit_pro), because the read-only binds below
+  # Fulfillment Demo (IQ10) favourite). IQ10 only: started only with the sidecar_sam3 profile active
+  # (COMPOSE_PROFILES=sidecar_sam3 in the shell that runs moveit_pro), because the read-only binds below
   # are that board's FastRPC files and do not exist elsewhere. On the IQ10 only root reaches the
   # NPU (fastrpc-rm's per-session message queues are root-only), so this runs as root with the
   # host IPC and PID namespaces and SYS_PTRACE; no --privileged or devices are needed. The model and
   # QAI AppBuilder are host files in SAM3_NPU_DIR. See design_docs/iq10_sam3_npu_sidecar.md.
-  sam3_npu:
+  sidecar_sam3:
     # The image, DDS environment, host networking and workspace mount of every Pro service.
     extends:
       file: /opt/moveit_pro/docker-compose.yaml
       service: base
-    profiles: ["sam3_npu"]
+    profiles: ["sidecar_sam3"]
     logging: *capped-logs
     user: "0"
     ipc: host
@@ -87,3 +90,43 @@ services:
       - /vendor/dsp:/vendor/dsp:ro
       # The SAM3 models (sam3_merged_c4.bin, sam3_merged.bin) and appbuilder/, at the host's path.
       - ${SAM3_NPU_DIR:-${HOME}/sam3_npu}:${SAM3_NPU_DIR:-${HOME}/sam3_npu}:ro
+
+  # The GraspScout trial server (the pick points GetPointsFromGraspScout asks for), with its SAM3
+  # and matcher stages sent to sidecar_sam3. IQ10 only: started with the sidecar_graspscout profile
+  # (COMPOSE_PROFILES=sidecar_sam3,sidecar_graspscout). The server code, trial package and models are host files in
+  # GRASPSCOUT_DIR, not git. See design_docs/iq10_graspscout_sidecar.md.
+  sidecar_graspscout:
+    # The image's own entrypoint creates the host user, sources the workspace and writes the DDS config.
+    extends:
+      file: /opt/moveit_pro/docker-compose.yaml
+      service: base
+    profiles: ["sidecar_graspscout"]
+    logging: *capped-logs
+    depends_on:
+      sidecar_sam3:
+        condition: service_started
+        required: false
+    working_dir: ${GRASPSCOUT_DIR:-${HOME}/graspscout_npu}/server
+    command:
+      - python3
+      - serve_npu.py
+      - --port=8770
+      - --sam3-dir=${GRASPSCOUT_DIR:-${HOME}/graspscout_npu}/models
+      # Cut the frame's lower part (the gripper) on SAM3's masks, so the pass stays shareable.
+      - --blackout-below=0.75
+      # One prompt, the same one Plan Shelf Pick sends, so the sidecar runs one pass per view.
+      - --prompts=product
+      - --matcher-service=/sam3_npu/embed_crops
+    restart: on-failure:3
+    environment:
+      - GRASPSCOUT_ROOT=${GRASPSCOUT_DIR:-${HOME}/graspscout_npu}/trial
+      - PYTHONDONTWRITEBYTECODE=1
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -m 5 http://127.0.0.1:8770/health | grep -q '\"ok\": *true'"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 60s
+    volumes:
+      # server/, trial/ and models/. Read-write: the trial package writes its model view (.runtime/).
+      - ${GRASPSCOUT_DIR:-${HOME}/graspscout_npu}:${GRASPSCOUT_DIR:-${HOME}/graspscout_npu}
