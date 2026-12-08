@@ -65,8 +65,11 @@ iframeViewports:
   - name: Shelf Stocking App
     url: http://127.0.0.1:8731/shelf_stocking.html
   # Hardware only: the unshelve collections and shopping_list_server.py run only here.
+  # A package pane on the app's own ROS bridge, as in picknik_009_ur5e_2f85_hw_config: Place order
+  # then reaches only the robot the Desktop App is connected to, with no SSH tunnel.
   - name: Shopping List
-    url: http://127.0.0.1:8731/shopping_list.html
+    url: /api/packages/shelf_stocking_objectives/web/shopping_list.html
+    enable_web_bridge: true
   # Live wrist force/torque (display-only tare). Served from shelf_stocking_objectives/web.
   - name: Force Torque
     url: http://127.0.0.1:8731/force_torque.html

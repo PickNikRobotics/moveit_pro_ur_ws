@@ -7,17 +7,18 @@ laptop and the IQ10.
 
 ## What runs where
 
-Everything runs on the IQ10. The Desktop App computer runs only the app and an SSH tunnel.
+Everything runs on the IQ10. The Desktop App computer runs only the app.
 
 | What | Where | Started by |
 |---|---|---|
 | MoveIt Pro stack (Runtime + drivers) | IQ10 | `moveit_pro run` |
 | Shopping List server (saves orders, starts the demo on **Place order**) | IQ10, drivers container | the stack |
-| Pane server (`127.0.0.1:8731`, loopback only) | IQ10, Runtime container | the stack |
+| Shopping List pane (`shopping_list.html`, served from the robot through the Desktop App) | IQ10, Runtime | the stack |
+| Pane server for the other panes (`127.0.0.1:8731`, loopback only) | IQ10, Runtime container | the stack |
 | `sam3_npu_manual` (SAM3 on the NPU) | IQ10, own container | `iq10_demo_services.sh start` |
 | `gs_npu_crop` (GraspScout server, `127.0.0.1:8770`) | IQ10, own container | `iq10_demo_services.sh start` |
 | Monitors (`wristmon`, `ctmon`, `introspect` in tmux) | IQ10 | cron, automatically |
-| Pane tunnel | the Desktop App computer | you, one command |
+| Pane tunnel (optional, only for the other `:8731` panes) | the Desktop App computer | you, one command |
 
 **The two NPU containers do not come back after a reboot.** A stack restart leaves them running.
 
@@ -43,33 +44,33 @@ You need:
 - **Tailscale** on the same tailnet. The IQ10 is `100.124.198.48`, listed in `tailscale status` as
   `iq10-fanuc`. On the office network it is `10.6.1.102` on 2026-12-04, but that address comes
   from DHCP and can change.
-- An **SSH key** for `qc-ubuntu` on the IQ10. Add the computer's public key to
-  `~qc-ubuntu/.ssh/authorized_keys` on the IQ10 once.
 
 Then:
 
-1. **Open the pane tunnel** and leave it open:
-   ```bash
-   # Linux / macOS (runs in the background)
-   ssh -f -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
-       -L 127.0.0.1:8731:127.0.0.1:8731 qc-ubuntu@100.124.198.48
-
-   # Windows PowerShell (keep the window open)
-   ssh -N -o ServerAliveInterval=30 -L 127.0.0.1:8731:127.0.0.1:8731 qc-ubuntu@100.124.198.48
-   ```
-   Check: <http://127.0.0.1:8731/shopping_list.html> opens in a browser.
-2. **Connect the Desktop App** to `100.124.198.48`.
-3. **Open the pane:** pick **Shopping List** in a view's pane picker. If it is missing, add it
-   under Add/Edit Custom View Panes with the URL `http://127.0.0.1:8731/shopping_list.html`.
-4. Fill in the list (or press **Randomize Order**), then press **Place order**. When nothing else
+1. **Connect the Desktop App** to `100.124.198.48`.
+2. **Open the pane:** pick **Shopping List** in a view's pane picker. The footer should say
+   *connected through the Desktop App*. If the pane is missing, or is an old copy that points at
+   `http://127.0.0.1:8731/shopping_list.html`, delete it and add it under Add/Edit Custom View
+   Panes with:
+   - URL `/api/packages/shelf_stocking_objectives/web/shopping_list.html`
+   - **ROS access on** (without it the footer says it is waiting for the Desktop App's ROS bridge)
+3. Fill in the list (or press **Randomize Order**), then press **Place order**. When nothing else
    is running, this starts `Order Fulfillment Demo - Shopping List (IQ10)`. That Objective loops,
    so later orders start without pressing Run.
 
-To close the tunnel: `pkill -f 127.0.0.1:8731:127.0.0.1:8731` (or close the PowerShell window).
+The pane talks to the robot through the Desktop App's own connection, so **Place order only
+reaches the robot the app is connected to**. Before 2026-12-07 it went through an SSH tunnel to
+`127.0.0.1:8731`, and an order once went to another cell's robot because the tunnel pointed there.
 
-The tunnel is needed because the pane server only listens on the IQ10's own loopback (it relays
-robot control without a password). The Desktop App also only accepts pane URLs on its own host or
-the backend's.
+The other panes (Shelf Stocking App, Force Torque) still load from `127.0.0.1:8731` and need the
+tunnel. The demo does not need them. To open it (needs an SSH key for `qc-ubuntu` on the IQ10):
+
+```bash
+ssh -f -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
+    -L 127.0.0.1:8731:127.0.0.1:8731 qc-ubuntu@100.124.198.48
+```
+
+Close it with `pkill -f 127.0.0.1:8731:127.0.0.1:8731`.
 
 ## When something is wrong
 
@@ -77,8 +78,8 @@ Run `~/moveit_pro_ur_ws/scripts/iq10_demo_services.sh` on the IQ10 first.
 
 | Symptom | Fix |
 |---|---|
-| Pane is blank or "refused to connect" | The tunnel is down. Open it again. |
-| Tunnel says `Address already in use` | Something on this computer already uses port 8731: an old tunnel or a local MoveIt Pro stack. Find it with `ss -ltnp \| grep 8731` and stop it. |
+| Footer says it is waiting for the Desktop App's ROS bridge | ROS access is off for the pane. Turn it on in Add/Edit Custom View Panes. |
+| Pane is blank or "refused to connect" | It is an old copy on `127.0.0.1:8731`. Delete it and add it again (step 2). |
 | Place order does nothing | Another Objective is already running, or the Shopping List server is down (restart the stack). If the button is greyed out, press **Reset order**. |
 | The demo fails at GraspScout or port 8770 | Run `iq10_demo_services.sh start`. |
 | `sam3_npu_manual` never says it is serving | The NPU is probably stuck. Reboot the IQ10. |

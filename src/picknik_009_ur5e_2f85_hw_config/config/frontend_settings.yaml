@@ -56,6 +56,11 @@
 #      stranding the old pane in every operator's list permanently and burning that name
 #      for reuse. An escape hatch for an urgent url change, not the default.
 #
+# A third trap, seen 2026-12-07: the Runtime serves ~/.config/moveit_pro/<config>/frontend_settings.yaml
+# in preference to this file whenever it exists. The app writes that copy when panes are edited with
+# "Also save to robot config", so after any such edit this file is not read at all until the copy is
+# gone (it is on the Runtime's tmpfs, so a stack restart removes it) or is edited to match.
+#
 # Must live in the *leaf* launched config package: the loader reads
 # get_config_package()/share/config/frontend_settings.yaml and does NOT follow
 # based_on_package inheritance. Copy of picknik_009_ur5e_hw_config's; keep the two in sync.
@@ -64,8 +69,14 @@ iframeViewports:
   - name: Shelf Stocking App
     url: http://127.0.0.1:8731/shelf_stocking.html
   # Hardware only: the unshelve collections and shopping_list_server.py run only here.
+  # A package pane on the app's own ROS bridge (enable_web_bridge), unlike the :8731 panes:
+  # Place order then reaches only the robot the Desktop App is connected to, and needs no SSH
+  # tunnel. On :8731 it went to whichever robot the tunnel pointed at (2026-12-07). The pane
+  # still works on :8731 or in a plain browser, on its own connection, but that is not the
+  # demo route. Changing this url needs the old "Shopping List" pane deleted in the app once.
   - name: Shopping List
-    url: http://127.0.0.1:8731/shopping_list.html
+    url: /api/packages/shelf_stocking_objectives/web/shopping_list.html
+    enable_web_bridge: true
   # Live wrist force/torque (display-only tare). Served from shelf_stocking_objectives/web.
   - name: Force Torque
     url: http://127.0.0.1:8731/force_torque.html
