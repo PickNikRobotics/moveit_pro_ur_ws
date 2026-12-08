@@ -20,8 +20,11 @@
         pre-grasp re-alignment except where exemplars.yaml asks for it (the
         jello and pudding: about 6 mm of finger clearance a side, and planned
         from the start view alone a pudding missed by about that much). Where a
-        re-alignment fails, abort_if_not_aligned off goes in as planned instead
-        of stopping at a breakpoint and giving up. The weight check is off
+        re-alignment fails, replan_if_not_aligned stops at the pre-grasp, with
+        nothing touched, and plans that pick again from the view with a fresh
+        detection: going in as planned (abort_if_not_aligned off, the old
+        setting) closed a pringles about 3 cm off on 2026-12-08, and a breakpoint
+        would hold the demo for an operator. The weight check is off
         because it failed a jello that was held (a light product can read under
         its threshold); without it a missed grasp goes on to the bag empty. The
         stop over both bags is only there so a recorded policy sees both bags
@@ -50,6 +53,7 @@
       check_grasp_by_weight="false"
       approach_max_solutions="{approach_max_solutions}"
       abort_if_not_aligned="false"
+      replan_if_not_aligned="true"
       bag_view_pause="0.0"
       pause_on_plan_failure="false"
       pause_if_gentle_bag_fails="false"
