@@ -45,6 +45,14 @@ The sim and EPick variants share topic strings, but the 2F-85 Orbbec uses differ
 
 ## Notes / gotchas
 
+- **The scene D415 is off by default on hardware** (`launch_scene_camera` in
+  [`cameras.launch.xml`](../src/picknik_009_ur5e_hw_config/launch/cameras.launch.xml),
+  since 2026-12-08). The 2F-85 runs do not read it, and on the IQ10 it kept dropping off
+  USB and leaving its node erroring. With it off, `Get Bin Image` / `Get Bin Point Cloud`
+  and the scene-camera calibration time out on a topic nobody publishes, rather than
+  failing with a camera error. Turn the arg back on (and `scenemon` in
+  `scripts/iq10_monitors.sh` on the IQ10) before using any of them.
+
 - **The wrist camera is currently disabled in sim.** Both the MJCF `<camera name="wrist_mounted_camera">` element in `robot_description.xml` and the matching `<sensor>` override block in `ur_mujoco_ros2_control.xacro` are commented out (paired — re-enable both together). The TF link/joint chain for the wrist camera in `robot_description.urdf` is intentionally left in place so collision and frame transforms still resolve. While disabled, sim runs of `Get Wrist Image` / `Get Wrist Point Cloud` will time out — they're HW-only for now.
 - **Sim fixed cameras sit at the calibrated poses.** The sim package build writes the MJCF bodies `calibrated_camera` and `calibrated_shelf_cam` from the camera sections of `cell_calibration.yaml`, and the MuJoCo plugin publishes each camera's optical site straight from the model, so a sim image and its TF always agree. `Load Calibrated Scene` publishes `world -> scene_camera_link` and `world -> shelf_cam_camera_link` from the same sections. The two agree after the sim package is rebuilt; until then a recalibrated pose shows in the planning scene but not in the rendered camera.
 - **Sim camera frame sizes follow one shared offscreen buffer.** The plugin requires every camera's resolution to equal the buffer, so the sim ZED renders the same 4:3 frame as the sim D415. Its vertical field of view is chosen so its focal length equals the real ZED's grab mode; the real camera's 16:9 frame and downscaled publishing are not reproduced.

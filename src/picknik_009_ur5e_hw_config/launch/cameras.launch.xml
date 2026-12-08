@@ -22,6 +22,14 @@
     description="RealSense SDK serial to assign to scene_camera. Empty (the default) opens whichever D415 is attached, which is right only while the scene camera is the one D415 connected."
   />
   <arg
+    name="launch_scene_camera"
+    default="false"
+    description="Whether to launch the scene D415. Off since 2026-12-08: the cell's
+                 runs do not use it, and on the IQ10 it kept dropping off USB. With
+                 it off, everything that reads the scene camera (Get Bin Image /
+                 Get Bin Point Cloud, the scene-camera calibration) times out."
+  />
+  <arg
     name="launch_wrist_camera"
     default="true"
     description="Whether to launch the wrist-mounted D415. Set false on a host
@@ -66,9 +74,10 @@
     if="$(var calibration_mode)"
   />
 
-  <!-- Scene camera (original, over the tote). -->
+  <!-- Scene camera (original, over the tote). Off unless launch_scene_camera. -->
   <include
     file="$(find-pkg-share picknik_009_ur5e_hw_config)/launch/pro_rs_launch.py"
+    if="$(var launch_scene_camera)"
   >
     <arg name="camera_name" value="scene_camera" />
     <arg name="serial_no" value="'$(var scene_camera_serial)'" />

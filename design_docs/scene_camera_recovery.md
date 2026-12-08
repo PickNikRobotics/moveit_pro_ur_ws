@@ -28,6 +28,12 @@ The two cameras are watched by separate loops, so a long scene camera recovery d
 
 ## Notes and gotchas
 
+- **The scene camera is off by default since 2026-12-08** (`launch_scene_camera` in
+  `cameras.launch.xml`, see [`camera_naming.md`](camera_naming.md)), so the IQ10's
+  `scripts/iq10_monitors.sh` no longer starts the `scenemon` loop of this script. Started
+  by hand with the camera off, it would find no frames and keep relaunching a camera the
+  stack does not run.
+
 - **A stack restart is a new container, not a stopped one.** `moveit_pro run` can replace the drivers container fast enough that a "is it running?" poll never sees it down, and the replacement has none of the script's `/tmp` helpers or frame watchers. So each loop pins the container instance (ID and start time) it set up, and starts over as soon as that changes. The start-up grace is likewise counted from the container's start, not the script's, so a script restarted beside an old stack does not sit out a grace period it does not need.
 
 - **The relaunched node belongs to the script's `ros2 launch`, not the drivers launch.** A drivers restart replaces it with the normal one; the script waits out the restart and then watches the new node.
