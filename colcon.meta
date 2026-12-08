@@ -1,0 +1,7 @@
+{
+  "names": {
+    "orbbec_camera": {
+      "cmake-args": ["-DCMAKE_CXX_STANDARD_LIBRARIES=-lcrypto"]
+    }
+  }
+}

@@ -57,6 +57,16 @@ the color image before relying on pixel-to-3D projection.
   `moveit_pro_orbbec` plan in
   [`hardware_modularity.md`](../src/shelf_stocking/design_docs/hardware_modularity.md)
   assumed apt.
+- **`colcon.meta` adds `libcrypto` to the driver's link.** At 2.7.6 (and 2.8.6) upstream's
+  CMake finds OpenSSL, which the driver's `utils.cpp` uses for MD5, but never links it,
+  so `liborbbec_camera.so` has no `libcrypto` dependency. The ROS buildfarm's GNU ld let
+  that through for the apt package; this workspace links with `lld` (the `lld` mixin in
+  `colcon-defaults.yaml`), which refuses to link the package's tools against the library
+  (`undefined reference due to --no-allow-shlib-undefined: EVP_...`). The workspace-root
+  [`colcon.meta`](../colcon.meta) passes `CMAKE_CXX_STANDARD_LIBRARIES=-lcrypto` to that
+  one package rather than patching the submodule; colcon reads it from the directory it
+  runs in, and appends it to the mixins' CMake args. Later releases link
+  `OpenSSL::Crypto` themselves, so drop the entry when the pin moves past them.
 - **Upstream `main` cannot drive this camera.** Upstream keeps two lines: `main` (v1,
   OpenNI-era devices and the Gemini 330 family) and `v2-main` (the repo's default
   branch, Orbbec SDK v2). Only `v2-main` knows the Gemini 305: `main`'s device table
