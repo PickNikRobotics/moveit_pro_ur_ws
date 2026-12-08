@@ -70,6 +70,8 @@
       prefetch_detections="{prefetch_detections}"
       plan_pick_order="{plan_pick_order}"
       empty_acceleration_scale="{empty_acceleration_scale}"
+      empty_velocity_scale="{empty_velocity_scale}"
+      empty_cartesian_scale="{empty_cartesian_scale}"
       blend_carry="{blend_carry}"
       preplan_next_approach="{preplan_next_approach}"
       check_during_approach="{check_during_approach}"
@@ -248,6 +250,14 @@
       <input_port name="empty_acceleration_scale" default="1.0" type="double">
         Acceleration scaling of the empty moves (to and from the views, the
         approach); zero or negative uses acceleration_scale.
+      </input_port>
+      <input_port name="empty_velocity_scale" default="1.0" type="double">
+        Velocity scaling of the free-space moves with nothing in the gripper (the
+        views, the start, the approach); zero or negative uses velocity_scale.
+      </input_port>
+      <input_port name="empty_cartesian_scale" default="1.0" type="double">
+        Velocity and acceleration scaling of the straight move into the shelf, with
+        nothing in the gripper; zero or negative uses cartesian_scale.
       </input_port>
       <input_port name="cartesian_scale" default="0.3" type="double">
         Velocity and acceleration scaling of the straight moves into and out of

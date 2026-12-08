@@ -26,6 +26,8 @@
       velocity_scale="1.0"
       acceleration_scale="1.0"
       empty_acceleration_scale="1.0"
+      empty_velocity_scale="1.0"
+      empty_cartesian_scale="1.0"
       cartesian_scale="0.5"
       bag_descent_timing="[{mode: time_optimal, velocity_scale_factor: 0.45, acceleration_scale_factor: 0.45, trajectory_sampling_rate: 100}]"
       bag_entry_timing="[{mode: time_optimal, velocity_scale_factor: 0.5, acceleration_scale_factor: 0.5, trajectory_sampling_rate: 100}]"
