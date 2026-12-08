@@ -20,8 +20,9 @@
        sibling package's share dir and `ros2 launch` will fail at include time. -->
   <exec_depend>picknik_009_ur5e_config</exec_depend>
   <exec_depend>realsense2_camera</exec_depend>
-  <!-- Gemini 305 wrist camera driver; the Dockerfile's rosdep install pulls it from
-       the ROS apt repo. See design_docs/orbbec_wrist_camera.md. -->
+  <!-- Gemini 305 wrist camera driver, built from the
+       src/external_dependencies/OrbbecSDK_ROS2 submodule (upstream main), so rosdep
+       no longer installs the apt release. See design_docs/orbbec_wrist_camera.md. -->
   <exec_depend>orbbec_camera</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
   <exec_depend>rclpy</exec_depend>

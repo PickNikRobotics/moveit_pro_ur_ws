@@ -5,7 +5,7 @@
 The Orbbec Gemini 305 is the wrist RGB-D camera in the 2F-85 HW config, launched
 as `wrist_orbbec` from
 [`cameras.launch.xml`](../src/picknik_009_ur5e_hw_config/launch/cameras.launch.xml)
-through the `orbbec_camera` driver's `gemini305.launch.py`, under
+through the `orbbec_camera` driver's `gemini_330_series.launch.py`, under
 `/camera/wrist_orbbec/...`. EPick HW still uses the wrist D415, and sim has no
 Orbbec. The 2F launch wrapper selects the Orbbec RGB-D preset, disables the wrist
 D415, and uses the sole attached D415 as `scene_camera`.
@@ -43,12 +43,34 @@ the color image before relying on pixel-to-3D projection.
 
 ## Why this shape
 
-- **Driver from apt, not a submodule.** `orbbec_camera` is released into the ROS
-  Jazzy apt repo, and the hw config's `package.xml` `exec_depend` on it lets the
-  `Dockerfile`'s `rosdep install` put it in the image. We carry no patch, so
-  vendoring it would only add a pointer to bump. This matches the
+- **Driver from source, on upstream `main`, not apt.** The driver is the
+  [`OrbbecSDK_ROS2`](../src/external_dependencies/OrbbecSDK_ROS2) submodule, tracking
+  upstream `main`, the v1 driver line, at the request of the lab, who found it better
+  than the apt release. Until 2026-12-08 it came from the ROS Jazzy apt repo through
+  the `package.xml` `exec_depend` and the `Dockerfile`'s `rosdep install`. With the
+  package in `src/`, `rosdep install --ignore-src` no longer installs the apt copy, so
+  only a new image drops it; an older image still has it in `/opt/ros`, which is why
+  `colcon-defaults.yaml` lists the three Orbbec packages under `allow-overriding`.
+  The submodule's own dependencies are installed by that same `rosdep` step, so a
+  change of driver branch can need an image rebuild, not just a colcon build. The
   `moveit_pro_orbbec` plan in
-  [`hardware_modularity.md`](../src/shelf_stocking/design_docs/hardware_modularity.md).
+  [`hardware_modularity.md`](../src/shelf_stocking/design_docs/hardware_modularity.md)
+  assumed apt.
+- **`main` is not the branch Orbbec recommends for this camera.** Upstream keeps two
+  lines: `main` (v1, OpenNI-era devices and the Gemini 330 family) and `v2-main` (the
+  repo's default branch, Orbbec SDK v2). Only `v2-main` lists the Gemini 305, with
+  its own `gemini_301_series.launch.py` (it was `gemini305.launch.py` in the apt
+  2.7.6 release), and `main`'s device table and udev rule have no `2bc5:0840`. `main`
+  has no Gemini 305 launch file, so the include uses the Gemini 330 one, which takes
+  the same argument names for everything this include sets except `device_type` and
+  `align_target_stream`, which it ignores. If the camera is not found on `main`, the
+  fix is the branch, not the launch: move the submodule to `v2-main`. That move is
+  not a drop-in either. In `v2-main` 2.10.x the Gemini 301 launch no longer declares
+  `color_exposure`, `color_gain` or `enable_color_auto_exposure` (its launch only
+  passes declared arguments, so ours would be dropped silently, leaving the camera on
+  auto exposure), colour exposure moves to the shared `ir_*` controls in different
+  units, the left/right colour switches move to a parameter YAML, and several
+  defaults change (time sync, noise filters, colour format).
 - **The Orbbec is a 2F-only camera variant.** The established `wrist_mounted_camera`
   contract remains intact for sim and EPick HW. The 2F leaf points its existing
   wrist subtree IDs at the Orbbec topics and attaches the driver's
@@ -114,13 +136,15 @@ the color image before relying on pixel-to-3D projection.
   nodes present.
 - **The Orbbec include pins its own `device_type` (and a few others), and that is
   load-bearing.** In ROS 2 launch, `<include>` args and an included file's declared
-  defaults stay set for the siblings after it, and `gemini305.launch.py` builds the
+  defaults stay set for the siblings after it, and the apt `gemini305.launch.py` built the
   node's parameters by reading every argument it declares from the launch context.
   So without the pin it inherits the D415 blocks' `device_type=D415`. The node then
   connects, logs `ob_camera_node_ is nullptr` and `Initialize device cost 0 ms`, and
   the container dies with exit code 11 (segfault). A hand launch of the same include
   works, which hides the cause. Before adding a camera block above the Orbbec one,
-  check its arg names against the ones `gemini305.launch.py` declares. The
+  check its arg names against the ones the included Orbbec launch declares. On
+  `main`'s Gemini 330 launch `device_type` is not declared, so the pin is moot there,
+  but kept so that a move back to a v2 launch file does not bring the crash back. The
   RealSense wrapper's "Parameter 'launch_wrist_orbbec' is not supported" warning is
   the same leak in the other direction, and harmless.
 - **Host udev rule required.** The Orbbec SDK opens the camera through
@@ -129,7 +153,8 @@ the color image before relying on pixel-to-3D projection.
   starts, logs `Device with serial number ... not found` and retries forever,
   much like a missing RealSense serial. A `docker exec` as root works anyway, which
   makes a hand test misleading. **The rule the driver ships
-  (`share/orbbec_camera/udev/99-obsensor-libusb.rules`, as of 2.7.6) does not list
+  (`share/orbbec_camera/udev/99-obsensor-libusb.rules`, in the apt 2.7.6 release and
+  on `main`) does not list
   the Gemini 305's product ID (`2bc5:0840`)**, so installing that rule as it is
   changes nothing for this camera. Add a rule for `0840` modelled on its Gemini 330
   lines, in its own file in `/etc/udev/rules.d/`, then reload udev and trigger the
@@ -154,6 +179,10 @@ the color image before relying on pixel-to-3D projection.
 - **`Failed to get right_color extrinsic` in dual color mode is harmless for the
   images.** Both lenses still stream. It only means the driver publishes no
   left-to-right transform.
+- **`scripts/monitor_wrist_orbbec_driver.sh` relaunches whatever Orbbec launch file
+  the include names.** It reads the file name from the `find-pkg-share orbbec_camera`
+  include in `cameras.launch.xml`, so a change of launch file there needs no change
+  in the script.
 - **A stale `/dev/shm/orbbec_device_lock` left by a different user** makes the
   next start fail with `Failed to open shared memory`. Delete it. This only happens
   after a hand launch as root.

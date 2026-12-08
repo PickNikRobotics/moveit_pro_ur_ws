@@ -5,6 +5,11 @@ build:
   allow-overriding:
     - robotiq_description
     - ur_description
+    # The OrbbecSDK_ROS2 submodule; an image built before it was added still has the
+    # apt release of these in /opt/ros.
+    - orbbec_camera
+    - orbbec_camera_msgs
+    - orbbec_description
   mixin:
     # Enable ccache support
     - ccache

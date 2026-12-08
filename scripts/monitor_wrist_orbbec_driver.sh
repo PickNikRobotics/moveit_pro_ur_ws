@@ -154,10 +154,11 @@ root = ET.parse(path).getroot()
 group = inc = None
 for g in root.iter("group"):
     for i in g.findall("include"):
-        if "gemini305" in i.get("file", ""):
+        if "find-pkg-share orbbec_camera)/launch/" in i.get("file", ""):
             group, inc = g, i
 if inc is None:
-    sys.exit("no gemini305 include in " + path)
+    sys.exit("no orbbec_camera include in " + path)
+launch_name = inc.get("file").rsplit("/", 1)[1]
 args = {}
 for a in inc.findall("arg"):
     v = a.get("value")
@@ -178,10 +179,10 @@ from launch_ros.actions import PushRosNamespace, SetRemap
 
 def generate_launch_description():
     inc = IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(
-        get_package_share_directory("orbbec_camera"), "launch", "gemini305.launch.py")),
+        get_package_share_directory("orbbec_camera"), "launch", %r)),
         launch_arguments=%r.items())
     return LaunchDescription([GroupAction([PushRosNamespace("camera")]
-        + [SetRemap(src=a, dst=b) for a, b in %r] + [inc])])''' % (args, remaps))
+        + [SetRemap(src=a, dst=b) for a, b in %r] + [inc])])''' % (launch_name, args, remaps))
 EOF
     docker cp /tmp/wrist_orbbec_driver_relaunch.launch.py.host "$CONTAINER:$LAUNCH_FILE" >/dev/null
 }
