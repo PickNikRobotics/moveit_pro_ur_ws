@@ -72,6 +72,7 @@
       empty_acceleration_scale="{empty_acceleration_scale}"
       empty_velocity_scale="{empty_velocity_scale}"
       empty_cartesian_scale="{empty_cartesian_scale}"
+      plan_next_during_drop="{plan_next_during_drop}"
       blend_carry="{blend_carry}"
       preplan_next_approach="{preplan_next_approach}"
       check_during_approach="{check_during_approach}"
@@ -258,6 +259,10 @@
       <input_port name="empty_cartesian_scale" default="1.0" type="double">
         Velocity and acceleration scaling of the straight move into the shelf, with
         nothing in the gripper; zero or negative uses cartesian_scale.
+      </input_port>
+      <input_port name="plan_next_during_drop" default="true" type="bool">
+        preplan_next_approach: start the next pick's plan as soon as Gentle Bag (or the drop at
+        the drop pose) has let go of the product, instead of after the return starts.
       </input_port>
       <input_port name="cartesian_scale" default="0.3" type="double">
         Velocity and acceleration scaling of the straight moves into and out of
