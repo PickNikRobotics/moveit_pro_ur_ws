@@ -40,9 +40,11 @@ PERCEPTION_PARTS = [
 DETECTION_NODES = {"LookAndFind"}
 DETECTOR_REGISTRATIONS = {"GetPointsFromGraspScout", "GeminiResponseStep"}
 SAM3_SUBTREES = {"Get SAM3 Masks"}
+# ReturnThenSettle, not its parent ReturnWhileRemovingKeepouts: that Parallel also holds the plan
+# made on the way back, and a pick waiting at the view for that plan was counted as moves.
 MOVE_NODES = {
     "MoveToView",
-    "ReturnWhileRemovingKeepouts",
+    "ReturnThenSettle",
     "ReturnToStartAfterFailure",
     "BackToStartWhenDone",
 }
@@ -60,6 +62,13 @@ RE_SKIPPED_CATALOG = re.compile(r"^(?P<product>\S+): skipped, (?P<why>.*)$")
 # Skips and deferrals that are not size problems (checked before RE_SKIPPED_CATALOG).
 RE_EDGE_SKIP = re.compile(r"^(?P<product>\S+): skipped, its point is at \S+ across the image")
 RE_STACKED_SKIP = re.compile(r"^(?P<product>\S+): skipped, another product is stacked on it")
+# Plan Shelf Pick's clear-path check (now, or remembered since the last pick) and a product that
+# could not be re-aligned at the pre-grasp since the last pick.
+RE_BLOCKED_SKIP = re.compile(r"^(?P<product>\S+): skipped, something st(?:ands|ood) in the way in")
+RE_REFUSED_SKIP = re.compile(r"^(?P<product>\S+): skipped, it could not be re-aligned at the pre-grasp")
+# The Shopping List demo's order start (Unshelve Product Loop's wait_for_orders, or the older
+# looping favourite): a recording can hold several orders.
+RE_FILLING_ORDER = re.compile(r"Order Fulfillment Demo: filling order (\d+)\.")
 RE_TIPPED = re.compile(r"looks lower than its catalog height \(tipped over\?\); it waits for a fresh detection")
 RE_DEFERRED = re.compile(r"it waits for a fresh detection")
 RE_CROWDED = re.compile(r"^(?P<product>\S+): tried later(?: before perception)?, a (?P<by>\S+) (?:stands \S+ m along the rack|is \S+ across the image) from it")
@@ -295,6 +304,12 @@ def _candidates(logs, run_of):
         if RE_STACKED_SKIP.search(msg):
             close("skipped", "skipped: another product is stacked on it", t)
             continue
+        if RE_BLOCKED_SKIP.search(msg):
+            close("skipped", "skipped: something stands in the way in (clear-path check)", t)
+            continue
+        if RE_REFUSED_SKIP.search(msg):
+            close("skipped", "skipped: could not be re-aligned earlier (until the next pick)", t)
+            continue
         if RE_TIPPED.search(msg):
             close("skipped", "deferred: looks tipped over", t)
             continue
@@ -371,10 +386,17 @@ def analyze(events):
         "subtree_duration": round(_union_length(prepare_bt), 3) if prepare_bt else None,
     }
 
+    # Orders in this recording (the demo waits for one, fills it, waits again). Run numbers start
+    # again with each order, so a record is told apart by its order as well as its run.
+    order_starts = [e["t"] for e in logs if RE_FILLING_ORDER.search(split_log(e.get("text", ""))[1])]
+
+    def order_of(t):
+        return sum(1 for o in order_starts if o <= t)
+
     # Cycle windows: loop start, then each saved / discarded record ends one and starts the next.
     terminals, seen = [], set()
     for r in recs:
-        key = (r["data"].get("event"), r["data"].get("run"))
+        key = (r["data"].get("event"), r["data"].get("run"), order_of(r["t"]))
         if key[0] in ("saved", "discarded") and key not in seen:
             seen.add(key)
             terminals.append(r)
@@ -385,6 +407,10 @@ def analyze(events):
     candidates = _candidates(logs, run_of)
     picks, searches = [], []
     for k, (ws, we, term) in enumerate(windows):
+        # The first pick of an order starts when the order does, not at the end of the last
+        # order's last pick: the wait for the order (and the cache refresh during it) is not
+        # part of the pick.
+        ws = max([ws] + [o for o in order_starts if ws < o < we])
         in_win = lambda e: ws < e["t"] <= we  # noqa: E731
         planned = next((r for r in recs if in_win(r) and r["data"].get("event") == "planned"), None)
         if planned is None and term is None:
