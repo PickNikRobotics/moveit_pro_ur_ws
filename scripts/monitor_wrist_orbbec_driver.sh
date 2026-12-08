@@ -20,6 +20,13 @@
 #   - before either start, a camera on a USB 2 link has its USB port reset, so it negotiates
 #     USB 3 again. On the IQ10 the USB 3 link drops and the camera comes straight back as a
 #     USB 2 device; the driver crashed at the drop, and a new one got no frames over USB 2;
+#     Once a reset leaves it at USB 2, no more resets until the link is seen at USB 3 again: on a
+#     cable that has lost its USB 3 pairs every reset only re-enumerated the camera again, about
+#     13 s a round (2026-12-08, all afternoon at 480 Mbps);
+#   - a driver started that sends no frame in EARLY_REBOOT_S: reboot the camera through the
+#     driver's reboot_device at once. On the USB 2 link the camera came up only after such a
+#     reboot, which the watchdog makes only after its start-up grace (30 s), and every round
+#     took about 40 s (2026-12-08);
 #   - Orbbec not on the USB bus: say so; that needs a replug.
 # It also keeps USB runtime power management off for the Orbbec (USB_PM_OFF=1, the default),
 # which the kernel turns back on for every re-enumeration.
@@ -33,7 +40,8 @@
 # the drivers container (that drops arm control). Every event is logged with a timestamp, so
 # the log is also the record of how often this happens.
 #
-# Env: CONTAINER, POLL_S, FAST_STALL_S, HUNG_S, RETRY_S, REBOOT_WAIT_S, USB_PM_OFF, STARTUP_GRACE_S, LOG_MAX_BYTES, WS (workspace with
+# Env: CONTAINER, POLL_S, FAST_STALL_S, HUNG_S, RETRY_S, REBOOT_WAIT_S, EARLY_REBOOT_S (0: off), USB2_RESET (0: never),
+# USB_PM_OFF, STARTUP_GRACE_S, LOG_MAX_BYTES, WS (workspace with
 # cameras.launch.xml; default: this script's workspace). See design_docs/scene_camera_recovery.md.
 set -uo pipefail
 
@@ -43,6 +51,10 @@ FAST_STALL_S="${FAST_STALL_S:-2}"
 HUNG_S="${HUNG_S:-30}"
 RETRY_S="${RETRY_S:-30}"
 REBOOT_WAIT_S="${REBOOT_WAIT_S:-15}"
+EARLY_REBOOT_S="${EARLY_REBOOT_S:-8}"
+USB2_RESET="${USB2_RESET:-1}"
+# Set once a USB port reset leaves the camera at USB 2; cleared when it is seen at USB 3.
+usb2_reset_futile=0
 USB_PM_OFF="${USB_PM_OFF:-1}"
 STARTUP_GRACE_S="${STARTUP_GRACE_S:-45}"
 LOG_MAX_BYTES="${LOG_MAX_BYTES:-50000000}"
@@ -212,13 +224,21 @@ start_driver() {
         "source $ENV_FILE; exec ros2 launch $LAUNCH_FILE >> $RELAUNCH_LOG 2>&1"
 }
 
-# Wait until frames come again after a start, up to RETRY_S. 0: frames are back.
+# Wait until frames come again after a start, up to RETRY_S. 0: frames are back. With no frame
+# after EARLY_REBOOT_S, reboot the camera through the driver once (see the top of this file).
 wait_for_frames() {
     local start=$1 i
-    for ((i = 0; i < RETRY_S; i++)); do
+    for ((i = 1; i <= RETRY_S; i++)); do
         sleep 1
         (($(stat -c %Y "$FRAME_FILE_HOST" 2>/dev/null || echo 0) >= start)) && return 0
         driver_running || return 1
+        if ((EARLY_REBOOT_S > 0 && i == EARLY_REBOOT_S)); then
+            if in_container "source $ENV_FILE; timeout 8 ros2 service call /camera/wrist_orbbec/reboot_device std_srvs/srv/Empty > /dev/null 2>&1"; then
+                log "wrist driver:   no frames ${i} s after the start; rebooted the camera through the driver."
+            else
+                log "wrist driver:   no frames ${i} s after the start; the driver's reboot_device did not answer."
+            fi
+        fi
     done
     return 1
 }
@@ -278,13 +298,17 @@ restart_driver() {
     # A dropped USB 3 link comes back as USB 2 (2026-12-03 on the IQ10: the driver crashed at
     # the drop, and on the USB 2 link a new driver opened the camera but got no frames).
     speed=$(orbbec_speed)
-    if [ "$speed" != 5000 ]; then
+    [ "$speed" = 5000 ] && usb2_reset_futile=0
+    if [ "$speed" != 5000 ] && [ "$USB2_RESET" = 1 ] && ((!usb2_reset_futile)); then
         log "wrist driver:   the Orbbec is on a ${speed} Mbps (USB 2) link; resetting its USB port."
         if usb_reset_orbbec; then
             log "wrist driver:   back on USB 3."
         else
-            log "wrist driver:   still at $(orbbec_speed) Mbps after the reset; starting the driver anyway."
+            usb2_reset_futile=1
+            log "wrist driver:   still at $(orbbec_speed) Mbps after the reset; starting the driver anyway (no more resets until it is seen at USB 3)."
         fi
+    elif [ "$speed" != 5000 ]; then
+        log "wrist driver:   the Orbbec is on a ${speed} Mbps (USB 2) link; not resetting it (a reset did not bring USB 3 back)."
     fi
     start=$(date +%s)
     start_driver
