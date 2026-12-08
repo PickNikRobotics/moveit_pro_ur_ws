@@ -36,6 +36,8 @@
       name="FulfillOrderIntoRightBag"
       _collapsed="true"
       use_shopping_list="{use_shopping_list}"
+      wait_for_orders="{wait_for_orders}"
+      idle_refresh_period="{idle_refresh_period}"
       collection_products_only="true"
       dataset_name="Collect Unshelve Episodes v2"
       compare_pick_proposals="false"
@@ -151,6 +153,14 @@
         Pick only what the Shopping List pane's current order still needs; false
         unshelves
         every collection product.
+      </input_port>
+      <input_port name="wait_for_orders" default="false" type="bool">
+        With use_shopping_list: keep waiting for the next order in the pane and
+        refresh the pixel cache while waiting (Unshelve Product Loop's
+        wait_for_orders); only the Shopping List favourite turns it on.
+      </input_port>
+      <input_port name="idle_refresh_period" default="15.0" type="double">
+        wait_for_orders: seconds between cache refreshes while waiting.
       </input_port>
       <input_port name="velocity_scale" default="1.0" type="double">
         Velocity scaling of the free-space moves.

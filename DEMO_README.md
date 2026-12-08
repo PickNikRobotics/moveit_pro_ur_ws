@@ -58,6 +58,12 @@ Then:
    is running, this starts `Order Fulfillment Demo - Shopping List (IQ10)`. That Objective loops,
    so later orders start without pressing Run.
 
+While the demo waits for an order it looks at the shelf again every 15 s, and the pane shows
+**Cache refreshing ...** while it does. The next order's first pick is planned from that look, so
+it starts sooner. If you rearrange the shelf and want it seen now, press **Refresh cache**. To have
+a look ready before the first order, start the Objective with Run before placing it. Started by
+Place order, the first order looks for itself.
+
 The pane talks to the robot through the Desktop App's own connection, so **Place order only
 reaches the robot the app is connected to**. Before 2026-12-07 it went through an SSH tunnel to
 `127.0.0.1:8731`, and an order once went to another cell's robot because the tunnel pointed there.
@@ -84,6 +90,8 @@ Run `~/moveit_pro_ur_ws/scripts/iq10_demo_services.sh` on the IQ10 first.
 | The demo fails at GraspScout or port 8770 | Run `iq10_demo_services.sh start`. |
 | `sam3_npu_manual` never says it is serving | The NPU is probably stuck. Reboot the IQ10. |
 | An Objective edit has no effect | The looping Objective loaded the old tree. Stop it in the app, then press Place order again. |
+| Refresh cache does nothing, or "Cache refreshing ..." never shows | The Shopping List server is older than the pane: restart the drivers. Or the demo is not running. |
+| "Cache refresh failed" | No camera image or no GraspScout answer. The next order looks for itself. |
 | No wrist camera image | The `wristmon` monitor restarts the camera driver after a USB drop. Wait a minute. |
 
 ## Remember

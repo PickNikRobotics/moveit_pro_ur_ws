@@ -5,190 +5,43 @@
 >
   <BehaviorTree
     ID="Order Fulfillment Demo - Shopping List (IQ10)"
-    _description="Order Fulfillment Demo (IQ10, PR 488) driven by the Shopping List pane: runs until cancelled, waiting for an order to be placed in the pane and then unshelving only what it asks for into the right bag, with exactly the settings of Order Fulfillment Demo (IQ10, PR 488) (the same call to Fulfill Order (2F-85): GraspScout points, SAM3 on the NPU sidecar, the 12-01 hardware speeds, merged lifts, the mask disturbance check, no recording). Each placed order is worked on once: when it is done the pane shows the order complete, when the robot cannot find or reach the rest the pane shows it stopped, and either way it waits for the next order. Restock the shelf while it waits. Needs the sam3_npu sidecar, the GraspScout trial server on this board and the hardware drivers&apos; shopping_list_server. See design_docs/shopping_list.md in the retail_objectives tree."
+    _description="Order Fulfillment Demo (IQ10, PR 488) driven by the Shopping List pane: runs until cancelled, waiting for an order to be placed in the pane and then unshelving only what it asks for into the right bag, with exactly the settings of Order Fulfillment Demo (IQ10, PR 488) (the same call to Fulfill Order (2F-85): GraspScout points, SAM3 on the NPU sidecar, the 12-01 hardware speeds, merged lifts, the mask disturbance check, no recording). Each placed order is worked on once: when it is done the pane shows the order complete, when the robot cannot find or reach the rest the pane shows it stopped, and either way it waits for the next order. While it waits it looks at the shelf again every 15 s (and when the pane's Refresh cache button is pressed), and the next order's first pick is planned from that look. Restock the shelf while it waits. Needs the sam3_npu sidecar, the GraspScout trial server on this board and the hardware drivers&apos; shopping_list_server. See design_docs/shopping_list.md in the retail_objectives tree."
     _favorite="true"
   >
-    <!--The order is read from shelf_stocking_objectives' config/shopping_list.yaml,
-        which shopping_list_server.py rewrites on every save and pick. order_id goes
-        up on every save, so handled_order_n tells a newly placed order from the
-        one already worked on, including a resaved identical order. ReadYamlValue
-        writes a string, hence the * 1.0 before comparing.-->
-    <Control ID="Sequence" name="OrderFulfillmentWithShoppingList">
-      <Action
-        ID="Script"
-        name="NoOrderHandledYet"
-        code="handled_order_n := 0 - 1"
-      />
-      <Decorator
-        ID="RepeatUnlessFailureEachTick"
-        name="EveryOrder"
-        num_cycles="-1"
-      >
-        <Control ID="Sequence" name="OneOrder">
-          <Action
-            ID="LogMessage"
-            log_level="warn"
-            message="Order Fulfillment Demo: waiting for an order in the Shopping List pane."
-          />
-          <!--Inverter / RepeatUnlessFailureEachTick / Inverter polls until a new,
-              non-empty order is in the file.-->
-          <Decorator ID="Inverter" name="UntilOrderPlaced">
-            <Decorator ID="RepeatUnlessFailureEachTick" num_cycles="-1">
-              <Decorator ID="Inverter">
-                <Control ID="Fallback" name="NewOrderOrWait">
-                  <Control ID="Sequence" name="NewOrderPlaced">
-                    <Action
-                      ID="ReadYamlValue"
-                      name="ReadOrderId"
-                      package_name="shelf_stocking_objectives"
-                      relative_file_path="config/shopping_list.yaml"
-                      key1="order_id"
-                      key2=""
-                      key3=""
-                      key4=""
-                      key5=""
-                      value="{list_order_id}"
-                    />
-                    <Action
-                      ID="ReadYamlValue"
-                      name="ReadRemainingTotal"
-                      package_name="shelf_stocking_objectives"
-                      relative_file_path="config/shopping_list.yaml"
-                      key1="remaining_total"
-                      key2=""
-                      key3=""
-                      key4=""
-                      key5=""
-                      value="{list_remaining_total}"
-                    />
-                    <!--open: 1 from Place order until the order is done, stopped or abandoned,
-                        and 0 for an order the list server found in the file at its start, so a
-                        run started by hand waits for the next Place order rather than filling a
-                        left-over one. A file without it (an older server) counts as open.-->
-                    <Action ID="Script" name="OpenUnlessSaidOtherwise" code="list_open := '1'" />
-                    <Decorator ID="ForceSuccess">
-                      <Action
-                        ID="ReadYamlValue"
-                        name="ReadOrderOpen"
-                        package_name="shelf_stocking_objectives"
-                        relative_file_path="config/shopping_list.yaml"
-                        key1="open"
-                        key2=""
-                        key3=""
-                        key4=""
-                        key5=""
-                        value="{list_open}"
-                      />
-                    </Decorator>
-                    <Action
-                      ID="Script"
-                      code="list_order_id_n := list_order_id * 1.0; list_remaining_total_n := list_remaining_total * 1.0; list_open_n := list_open * 1.0"
-                    />
-                    <Decorator
-                      ID="Precondition"
-                      name="IsNewNonEmptyOrder"
-                      if="list_remaining_total_n &gt; 0 &amp;&amp; list_open_n &gt; 0 &amp;&amp; list_order_id_n != handled_order_n"
-                      else="FAILURE"
-                    >
-                      <Action ID="AlwaysSuccess" />
-                    </Decorator>
-                  </Control>
-                  <Control ID="Sequence" name="WaitAndLookAgain">
-                    <Action ID="WaitForDuration" delay_duration="1.0" />
-                    <Action ID="AlwaysFailure" />
-                  </Control>
-                </Control>
-              </Decorator>
-            </Decorator>
-          </Decorator>
-          <Action
-            ID="Script"
-            code="handled_order_n := list_order_id_n; order_message := 'Order Fulfillment Demo: filling order ' .. list_order_id .. '.'"
-          />
-          <Action ID="LogMessage" log_level="info" message="{order_message}" />
-          <!--The settings of Order Fulfillment Demo (IQ10, PR 488)
-              (order_fulfillment_demo_iq10_pr488.xml), keep the two in step: the same call to
-              Fulfill Order (2F-85) with the same options, plus use_shopping_list. A failed
-              order does not end the demo: it waits for the next one.-->
-          <Decorator ID="ForceSuccess" name="AnOrderFailingDoesNotEndTheDemo">
-            <SubTree
-              ID="Fulfill Order (2F-85)"
-              name="FulfillShoppingListOnIq10Npu"
-              _collapsed="true"
-              use_shopping_list="true"
-              detector="graspscout"
-              velocity_scale="1.0"
-              acceleration_scale="1.0"
-              empty_acceleration_scale="1.0"
-              cartesian_scale="0.5"
-              bag_descent_timing="[{mode: time_optimal, velocity_scale_factor: 0.45, acceleration_scale_factor: 0.45, trajectory_sampling_rate: 100}]"
-              bag_entry_timing="[{mode: time_optimal, velocity_scale_factor: 0.5, acceleration_scale_factor: 0.5, trajectory_sampling_rate: 100}]"
-              bag_retreat_timing="[{mode: time_optimal, velocity_scale_factor: 1.0, acceleration_scale_factor: 1.0, trajectory_sampling_rate: 100}]"
-              blend_carry="false"
-              merge_lifts="true"
-              check_mask_disturbance="on"
-              same_column_distance="0.04"
-              sam_npu_service="/sam3_npu/segment_text"
-              shelf_sam3_prompt="product"
-              mask_disturbance_debug_dir="/home/qc-ubuntu/.local/share/moveit_pro/mask_disturbance"
-              lean_forward="true"
-              turn_cylinders="false"
-              carry_max_solutions="5"
-              mtc_introspection="true"
-            />
-          </Decorator>
-          <!--With products left, tell the pane the robot gave up on this order.
-              Sent a few times, like every shopping list event.-->
-          <Decorator ID="ForceSuccess" name="ReportStoppedBestEffort">
-            <Control ID="Sequence">
-              <Action ID="WaitForDuration" delay_duration="1.0" />
-              <Action
-                ID="ReadYamlValue"
-                name="ReadRemainingAfterOrder"
-                package_name="shelf_stocking_objectives"
-                relative_file_path="config/shopping_list.yaml"
-                key1="remaining_total"
-                key2=""
-                key3=""
-                key4=""
-                key5=""
-                value="{list_remaining_total}"
-              />
-              <Action
-                ID="Script"
-                code="list_remaining_total_n := list_remaining_total * 1.0; stopped_event := list_order_id .. ''"
-              />
-              <Decorator
-                ID="Precondition"
-                name="IfOrderUnfinished"
-                if="list_remaining_total_n &gt; 0"
-                else="SUCCESS"
-              >
-                <Control ID="Sequence">
-                  <Action
-                    ID="LogMessage"
-                    log_level="warn"
-                    message="Order Fulfillment Demo: could not find or reach the rest of the order. Restock the shelf and place a new order."
-                  />
-                  <Decorator ID="RepeatUnlessFailureEachTick" num_cycles="3">
-                    <Control ID="Sequence">
-                      <Action
-                        ID="PublishString"
-                        topic="/shopping_list/stopped"
-                        message="{stopped_event}"
-                        queue_size="10"
-                        use_best_effort="false"
-                      />
-                      <Action ID="WaitForDuration" delay_duration="0.1" />
-                    </Control>
-                  </Decorator>
-                </Control>
-              </Decorator>
-            </Control>
-          </Decorator>
-        </Control>
-      </Decorator>
-    </Control>
+    <!--The waiting, the cache refresh while waiting and the stopped report are in Unshelve
+        Product Loop (wait_for_orders), where the cache lives: called once per order, the
+        loop threw its cache away when it returned. So this is one call that returns only
+        when cancelled. The settings of Order Fulfillment Demo (IQ10, PR 488)
+        (order_fulfillment_demo_iq10_pr488.xml), keep the two in step: the same call to
+        Fulfill Order (2F-85) with the same options, plus use_shopping_list and
+        wait_for_orders.-->
+    <SubTree
+      ID="Fulfill Order (2F-85)"
+      name="FulfillShoppingListOnIq10Npu"
+      _collapsed="true"
+      use_shopping_list="true"
+      wait_for_orders="true"
+      idle_refresh_period="15.0"
+      detector="graspscout"
+      velocity_scale="1.0"
+      acceleration_scale="1.0"
+      empty_acceleration_scale="1.0"
+      cartesian_scale="0.5"
+      bag_descent_timing="[{mode: time_optimal, velocity_scale_factor: 0.45, acceleration_scale_factor: 0.45, trajectory_sampling_rate: 100}]"
+      bag_entry_timing="[{mode: time_optimal, velocity_scale_factor: 0.5, acceleration_scale_factor: 0.5, trajectory_sampling_rate: 100}]"
+      bag_retreat_timing="[{mode: time_optimal, velocity_scale_factor: 1.0, acceleration_scale_factor: 1.0, trajectory_sampling_rate: 100}]"
+      blend_carry="false"
+      merge_lifts="true"
+      check_mask_disturbance="on"
+      same_column_distance="0.04"
+      sam_npu_service="/sam3_npu/segment_text"
+      shelf_sam3_prompt="product"
+      mask_disturbance_debug_dir="/home/qc-ubuntu/.local/share/moveit_pro/mask_disturbance"
+      lean_forward="true"
+      turn_cylinders="false"
+      carry_max_solutions="5"
+      mtc_introspection="true"
+    />
   </BehaviorTree>
   <TreeNodesModel>
     <SubTree ID="Order Fulfillment Demo - Shopping List (IQ10)">
