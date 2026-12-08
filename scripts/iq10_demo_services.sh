@@ -84,7 +84,7 @@ pro_base_image() {
 create_sam3() {
   local image; image=$(pro_base_image) || return 1
   echo "creating $SAM3 from $image"
-  docker run -d --name "$SAM3" --network host --ipc host --pid host --cap-add SYS_PTRACE -u 0 \
+  docker run -d --name "$SAM3" --log-opt max-size=50m --log-opt max-file=3 --network host --ipc host --pid host --cap-add SYS_PTRACE -u 0 \
     -e SAM3_NPU_DIR="$SAM3_NPU_DIR" -e USERNAME="$(id -un)" -e USER_UID="$(id -u)" \
     -e USER_WS="/home/$(id -un)/user_ws/" -e ROS_DOMAIN_ID="$ROS_DOMAIN_ID" \
     -e RMW_IMPLEMENTATION=rmw_cyclonedds_cpp -e USE_HOST_DDS=false \

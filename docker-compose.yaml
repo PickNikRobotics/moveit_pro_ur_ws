@@ -3,8 +3,20 @@
 # exists). For a service the installed file has, declare only the keys being overridden:
 # compose appends list values, so restating an entry the installed file already has is an error.
 # A service of its own (sam3_npu) needs a full body; it extends the installed base service.
+# A cap on every service's container log (Docker's json-file driver keeps everything by default).
+# On the IQ10 on 2026-12-08 a camera driver that kept erroring after its camera dropped off USB
+# wrote about 30 GB into the drivers container's log in an hour, a rate that fills the disk in a
+# night. Each service keeps at most max-file files of max-size. Takes effect when the stack is
+# started again (the containers are recreated). See design_docs/scene_camera_recovery.md.
+x-capped-logs: &capped-logs
+  driver: json-file
+  options:
+    max-size: "50m"
+    max-file: "3"
+
 services:
   drivers:
+    logging: *capped-logs
     volumes:
       # The host's live USB device directory, in place of the start-time /dev snapshot,
       # so a USB device that re-enumerates under a running stack gets its new node.
@@ -24,6 +36,7 @@ services:
   # Starts the SAM3 NPU sidecar first when its profile is active; required: false keeps the Runtime
   # starting on every other machine, where the profile is off and sam3_npu does not exist.
   runtime:
+    logging: *capped-logs
     depends_on:
       sam3_npu:
         condition: service_started
@@ -42,6 +55,7 @@ services:
       file: /opt/moveit_pro/docker-compose.yaml
       service: base
     profiles: ["sam3_npu"]
+    logging: *capped-logs
     user: "0"
     ipc: host
     pid: host

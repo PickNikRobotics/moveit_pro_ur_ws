@@ -5,6 +5,8 @@
 #                                                     log ~/cycle_time_monitor_iq10.log
 #   introspect scripts/introspection_monitor.py (a row per pick of the Shopping List demo, from
 #             ctmon's recordings)                     log ~/introspection_monitor.log
+#   scenemon  scripts/monitor_scene_camera.sh, scene D415 only (SCENE_ONLY=1; wristmon has the
+#             wrist camera)                           log ~/scene_camera_monitor.log
 # Inside its session each monitor is restarted 5 s after it exits. Idempotent, so cron runs it
 # at boot and every few minutes (a user crontab, because the user systemd instance is not
 # reachable on this board; see computer_setup/qc_ubuntu_pr_2f85_hw_setup.md):
@@ -25,6 +27,10 @@ start() {
 }
 
 start wristmon "./scripts/monitor_wrist_orbbec_driver.sh 2>&1 | tee -a \"\$HOME/wrist_orbbec_driver_monitor.log\""
+# The scene D415: when it drops off USB its RealSense node errors without end (about 30 GB of
+# drivers-container log in an hour on 2026-12-08) until the node is relaunched on the camera's new
+# device nodes, which this does. Scene camera only: wristmon looks after the wrist Orbbec.
+start scenemon "SCENE_ONLY=1 ./scripts/monitor_scene_camera.sh 2>&1 | tee -a \"\$HOME/scene_camera_monitor.log\""
 # The tmux terminal keeps the monitor's stdin open (it stops when its stdin closes).
 start ctmon "./scripts/cycle_time_monitor.sh \
 --objective 'Order Fulfillment Demo (IQ10, PR 488)' \

@@ -24,3 +24,7 @@
 [submodule "src/picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset"]
 	path = src/picknik_009_ur5e_config_sim/mjcf/assets/ycb_dataset
 	url = https://github.com/PickNikRobotics/YCB_Dataset.git
+[submodule "src/external_dependencies/OrbbecSDK_ROS2"]
+	path = src/external_dependencies/OrbbecSDK_ROS2
+	url = https://github.com/orbbec/OrbbecSDK_ROS2.git
+	branch = main
