@@ -27,4 +27,4 @@
 [submodule "src/external_dependencies/OrbbecSDK_ROS2"]
 	path = src/external_dependencies/OrbbecSDK_ROS2
 	url = https://github.com/orbbec/OrbbecSDK_ROS2.git
-	branch = main
+	branch = v2-main
