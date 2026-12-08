@@ -58,7 +58,7 @@ Then:
    is running, this starts `Order Fulfillment Demo - Shopping List (IQ10)`. That Objective loops,
    so later orders start without pressing Run.
 
-While the demo waits for an order it looks at the shelf again every 15 s, and the pane shows
+While the demo waits for an order it looks at the shelf again every minute, and the pane shows
 **Cache refreshing ...** while it does. The next order's first pick is planned from that look, so
 it starts sooner. If you rearrange the shelf and want it seen now, press **Refresh cache**. To have
 a look ready before the first order, start the Objective with Run before placing it. Started by
